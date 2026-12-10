@@ -243,12 +243,45 @@ def norm_url(url: str) -> str:
     return host(url) + parts.path.rstrip("/").lower()
 
 
+def public_url(url: str) -> bool:
+    """SSRF guard: only http(s) URLs whose host resolves to public addresses. A hostile feed entry must not make
+    the fetcher reach localhost (Ollama, relate serve), the LAN, or cloud metadata endpoints."""
+    import ipaddress
+    import socket
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return False
+    try:
+        infos = socket.getaddrinfo(parts.hostname, parts.port or (443 if parts.scheme == "https" else 80))
+    except (socket.gaierror, UnicodeError, ValueError):
+        return False
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not ip.is_global or ip.is_multicast:
+            return False
+    return True
+
+
+class _SafeRedirects(urllib.request.HTTPRedirectHandler):
+    """Every redirect target passes the same public-address check as the first URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not public_url(newurl):
+            raise urllib.error.URLError(f"redirect to a non-public address refused: {newurl}")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+_opener = urllib.request.build_opener(_SafeRedirects)
+
+
 def read_page(url: str, timeout: int = 12) -> dict | None:
     """Paragraph text and outbound links to OTHER sites from one article page; None if unreadable.
     The text is used only to decide whether the article is about the claim; it is never stored."""
+    if not public_url(url):
+        return None
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (propagraph research; link check)"})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with _opener.open(req, timeout=timeout) as r:
             if "html" not in (r.headers.get("Content-Type") or ""):
                 return None
             html = r.read(2_000_000).decode("utf-8", "replace")

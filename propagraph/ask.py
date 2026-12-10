@@ -43,7 +43,8 @@ def schema(db) -> str:
     labels = [r["l"] for r in db.execute("MATCH (n) UNWIND labels(n) AS l RETURN DISTINCT l ORDER BY l").data()]
     lines = []
     for lb in labels:
-        keys = db.execute(f"MATCH (n:`{lb}`) WITH n LIMIT 50 UNWIND keys(n) AS k RETURN DISTINCT k ORDER BY k").data()
+        quoted = lb.replace("`", "``")   # a label name can never break out of its backticks
+        keys = db.execute(f"MATCH (n:`{quoted}`) WITH n LIMIT 50 UNWIND keys(n) AS k RETURN DISTINCT k ORDER BY k").data()
         keys = [k["k"] for k in keys if k["k"] not in ("embedding", "semantic")]
         lines.append(f"(:{lb} {{{', '.join(keys)}}})")
     pats = db.execute("MATCH (a)-[r]->(b) RETURN DISTINCT labels(a)[0] AS a, type(r) AS t, labels(b)[0] AS b ORDER BY t").data()

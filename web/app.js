@@ -2,9 +2,9 @@
 // the same Cypher the CLI uses (queries.json), entirely in the browser.
 import init, { RelateDb } from "./vendor/relate/relate.js";
 import { embed, tokens, STOP_WORDS } from "./embed.js";
+import { esc, safeUrl } from "./safe.js";
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let db, Q, QL;
 
 // ---- Relate helpers ----
@@ -35,9 +35,9 @@ document.addEventListener("click", (e) => {
   acc.setAttribute("data-open", String(!open));
   head.setAttribute("aria-expanded", String(!open));
 });
-const day = (iso) => String(iso).slice(0, 10);
+const day = (iso) => esc(String(iso).slice(0, 10));
 const longDate = (iso) => new Date(String(iso).slice(0, 19) + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-const time = (iso) => String(iso).slice(11, 16);
+const time = (iso) => esc(String(iso).slice(11, 16));
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const word = (n) => WORDS[n] ?? String(n);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -143,9 +143,22 @@ function doTrace() {
 
 // ---- The Network: 3D ----
 let graph3d = null;
-function doNetwork() {
+// The 3D library (1.5 MB) loads only when The Network is first opened.
+let forceGraphLoading = null;
+function loadForceGraph() {
+  forceGraphLoading ||= new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "vendor/3d-force-graph/3d-force-graph.min.js";
+    s.onload = resolve;
+    s.onerror = () => reject(new Error("3D library failed to load."));
+    document.head.appendChild(s);
+  });
+  return forceGraphLoading;
+}
+
+async function doNetwork() {
   const el = $("#net-3d"), out = $("#net-out");
-  if (typeof ForceGraph3D === "undefined") { fail(out, new Error("3D library failed to load.")); return; }
+  try { await loadForceGraph(); } catch (e) { fail(out, e); return; }
   try {
     const nid = $("#net-narrative").value, showRing = $("#net-ring").checked;
     const posts = run(Q.network_posts, { narrative_id: nid });
@@ -252,7 +265,7 @@ async function doMatch() {
     const best = Object.values(votes).sort((a, b) => b.length - a.length || b[0].score - a[0].score)[0];
     const related = !best && rows[0]?.narrative_id && rows[0].score >= RELATED[mode] ? rows[0] : null;
     let h = best
-      ? `<span class="stamp">Known narrative</span><h3 class="headline small">${esc(best[0].narrative)}</h3><p class="deck">${cap(word(best.length))} of the five nearest posts on file carry this narrative. Closest similarity: ${best[0].score.toFixed(2)}.</p>`
+      ? `<span class="stamp">Known narrative</span><h3 class="headline small">${esc(best[0].narrative)}</h3><p class="deck">${cap(word(best.length))} of the five nearest posts on file ${best.length === 1 ? "carries" : "carry"} this narrative. Closest similarity: ${best[0].score.toFixed(2)}.</p>`
       : related
         ? `<span class="stamp clear">Same topic, different claim</span><h3 class="headline small">This text is about the same subject as a known narrative, but does not make its claim.</h3><p class="deck">Nearest narrative: ${esc(related.narrative)} (similarity ${related.score.toFixed(2)}).</p>`
         : `<span class="stamp clear">No match on file</span><h3 class="headline small">No known narrative matches this text.</h3>`;
@@ -404,7 +417,7 @@ function renderLive(claim, data, derived = null) {
   h += `<p class="route-caption">Headlines per day, ${esc(longDate(daily[0].day + "T00:00:00"))} to ${esc(longDate(daily[daily.length - 1].day + "T00:00:00"))}.</p>`;
   h += `<div class="columns">`;
   h += `<p class="dropcap">The first headline GDELT found came from ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}. The earliest ten are listed here as the wire printed them, each linked to its source.</p>`;
-  first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
+  first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
   h += `</div>`;
   if (derived) {
     const cov = lrun(QL.cypher.live_link_coverage)[0], cited = lrun(QL.cypher.live_cited_sources), cits = lrun(QL.cypher.live_citations);
@@ -427,7 +440,7 @@ function renderLive(claim, data, derived = null) {
   if (chain.length > 1) {
     h += `<h3 class="headline small">Near-Duplicate Headlines</h3><p class="deck">Each step links a headline to an earlier one in the same language, within 72 hours, whose wording scores at least 0.8 on a 0 to 1 similarity scale: the sign of syndicated or copied copy. Inferred from wording, not proven.</p>`;
     h += `<table><thead><tr><th>Step</th><th>Seen</th><th>Outlet</th><th>Headline</th><th class="num">Similarity</th></tr></thead><tbody>`;
-    [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
+    [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
     h += `</tbody></table>`;
   }
   const langs = lrun(QL.cypher.live_languages), same = lrun(QL.cypher.live_same_story);
@@ -456,7 +469,7 @@ function renderLive(claim, data, derived = null) {
     const strong = derived.worldwide_factchecks.filter((m) => (m.meaning || 0) >= 0.8);
     h += `<h3 class="headline small">Fact-Checked Around the World</h3><p class="deck">${strong.length ? `${cap(word(strong.length))} published fact-check${strong.length === 1 ? "" : "s"} from a library of 12,000 (162 fact-checkers, 2025 onward) review this claim.` : "No published fact-check in the library reviews this exact claim."} Found by meaning and words together, in any language.</p>`;
     h += `<table><thead><tr><th>Verdict</th><th>Fact-checker</th><th>Date</th><th>Claim reviewed</th></tr></thead><tbody>`;
-    derived.worldwide_factchecks.forEach((m) => { h += `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`; });
+    derived.worldwide_factchecks.forEach((m) => { h += `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`; });
     h += `</tbody></table>`;
   }
   if (derived?.outlet_history?.length) {
@@ -511,8 +524,19 @@ requestAnimationFrame(() => moveRule(activeTab(), false));
 window.addEventListener("resize", () => moveRule(activeTab(), false));
 document.fonts?.ready.then(() => moveRule(activeTab(), false));
 
+// WAI-ARIA tabs: arrow keys move between sections, Home/End jump to the ends.
+bar.addEventListener("keydown", (e) => {
+  const i = tabs.indexOf(document.activeElement);
+  if (i < 0) return;
+  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+  if (next === undefined) return;
+  e.preventDefault();
+  const t = tabs[(next + tabs.length) % tabs.length];
+  t.focus();
+  t.click();
+});
 tabs.forEach((b) => b.addEventListener("click", () => {
-  tabs.forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
   moveRule(b, true);
   b.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   // Panel reveal: the new section rises in; the old one leaves at once, like a turned page.

@@ -481,6 +481,8 @@ the AI tests with the model cached.
 | [`propagraph.rl`](propagraph.rl) | **The persistent demo store** (single file). Everything reads from here. |
 | [`factchecks.rl`](factchecks.rl) | 12,019 real fact-checks with full-text and vector indexes (CC BY-NC 4.0, Data Commons) |
 | [`desk/`](desk/) | The investigation desk store (directory mode) with the desk's committed findings |
+| [`docs/security.md`](docs/security.md) | OWASP Top 10 security review and the fixes, each with a test |
+| [`docs/nft.md`](docs/nft.md) | Non-functional tests: performance, reliability, accessibility |
 | [`docs/benchmark.md`](docs/benchmark.md) | Scale benchmark results |
 | [`render/`](render/) | The Blender scene, generated from the graph |
 | [`propagraph/neo4j_bridge.py`](propagraph/neo4j_bridge.py) | `serve`, Aura `push` / `pull` through the relate CLI |

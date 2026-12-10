@@ -32,6 +32,14 @@ if os.name == "nt":
 C = {"anonymous": "90", "fringe": "33", "influencer": "35", "mainstream": "34", "factcheck": "32"}
 
 
+_CTRL = dict.fromkeys(list(range(0, 32)) + [127] + list(range(128, 160)))
+
+
+def clean(text) -> str:
+    """External text (news titles, outlet names, fact-check claims) may not carry terminal escape sequences."""
+    return str(text if text is not None else "").translate(_CTRL)
+
+
 def col(text, code):
     return f"\033[{code}m{text}\033[0m" if sys.stdout.isatty() else str(text)
 
@@ -60,7 +68,7 @@ def show_trace(res):
         tag = col(f"[{r['source_type']}]", C.get(r["source_type"], "0"))
         mark = col(" ORIGIN", "31;1") if r["hop"] == 0 else ""
         print(f"  hop {r['hop']}  {tag} {bold(r['source'])}  {dim(r['published'][:16].replace('T', ' '))}{mark}")
-        print(wrap(f"\"{r['title']}\" - {r['text']}"))
+        print(wrap(f"\"{clean(r['title'])}\" - {r['text']}"))
         added = ", ".join("+" + t for t in r["added_techniques"])
         print(dim(f"      techniques: {', '.join(r['techniques']) or 'none'}") + (f"   {col(added, '1')}" if added else ""))
         if r["hop"] > 0:
@@ -83,7 +91,7 @@ def show_match(res):
     how = "multilingual AI model" if res["mode"] == "ai" else "built-in word hashing"
     print(dim(f"\n  nearest posts ({how}, 0.5 = unrelated, 1.0 = identical):"))
     for r in res["matches"]:
-        print(f"  {r['score']:.3f}  {r['post_id']}  {r['title'][:48]:<48}  {dim(r['narrative_id'] or '-')}")
+        print(f"  {r['score']:.3f}  {r['post_id']}  {clean(r['title'])[:48]:<48}  {dim(r['narrative_id'] or '-')}")
     print()
 
 
@@ -128,13 +136,13 @@ def show_live(res):
     s = res["summary"]
     first = s["first_seen"][:16].replace("T", " ")
     print()
-    print(bold(f"Live desk: \"{s['claim']}\" in {s['articles']} articles from {s['outlets']} outlets in "
+    print(bold(f"Live desk: \"{clean(s['claim'])}\" in {s['articles']} articles from {s['outlets']} outlets in "
                f"{s['countries']} countries and {s.get('languages', 1)} languages, first seen {first}. Fact-checks found: {s['fact_checks']}."))
     print()
     print(dim("  First seen (GDELT's first sighting of each article):"))
     for r in res["first_seen"][:6]:
         when = r["published"][:16].replace("T", " ")
-        print(f"  {when}  {r['outlet']:<28} {(r['country'] or ''):<16} {r['title'][:60]}")
+        print(f"  {when}  {clean(r['outlet']):<28} {(r['country'] or ''):<16} {clean(r['title'])[:60]}")
     if len(res["chain"]) > 1:
         print()
         print(dim("  Near-duplicate headlines (wording 0.8+ on a 0-1 scale within 72 hours; inferred, not confirmed citations):"))
@@ -142,22 +150,22 @@ def show_live(res):
             sim = (f"  similarity {r['similarity_to_previous']}" if r["similarity_to_previous"] is not None
                    else col("  EARLIEST", "31;1"))
             when = r["published"][:16].replace("T", " ")
-            print(f"  hop {r['hop']}  {when}  {r['outlet']:<28}{dim(sim)}")
-            print(dim(f"         {r['title'][:84]}"))
+            print(f"  hop {r['hop']}  {when}  {clean(r['outlet']):<28}{dim(sim)}")
+            print(dim(f"         {clean(r['title'])[:84]}"))
     cov = res.get("link_coverage")
     if cov:
         print()
         print(dim(f"  What the coverage cites (read {cov['pages_read']} of {cov['articles']} article pages; links inside paragraphs only):"))
         for r in res["cited_sources"][:8]:
             fc = col("  fact-check", "32") if r["source_type"] == "factcheck" else ""
-            print(f"  {r['citing_articles']:>4} articles link to {r['domain']}{fc}")
+            print(f"  {r['citing_articles']:>4} articles link to {clean(r['domain'])}{fc}")
         for r in res.get("syndication", [])[:3]:
             print()
             print(bold(f"  One story, {r['articles']} articles on {r['outlets']} outlets:") + dim(" identical citation fingerprint"))
-            print(dim(f"    \"{r['example_title'][:80]}\" on {', '.join(r['example_outlets'][:4])} ..."))
+            print(dim(f"    \"{clean(r['example_title'])[:80]}\" on {', '.join(r['example_outlets'][:4])} ..."))
             print(dim(f"    cites: {', '.join(r['fingerprint'][:6])}"))
         for c in res.get("citations", [])[:5]:
-            print(f"  {c['from_outlet']} cites {c['to_outlet']}" + (col("  (fact-check)", "32") if c["to_factcheck"] else ""))
+            print(f"  {clean(c['from_outlet'])} cites {clean(c['to_outlet'])}" + (col("  (fact-check)", "32") if c["to_factcheck"] else ""))
     if res.get("languages"):
         print()
         print(dim("  How it spread across languages (first sighting per language; 'ai' = matched by the multilingual model):"))
@@ -167,28 +175,28 @@ def show_live(res):
     for r in res.get("same_story", [])[:5]:
         print()
         print(f"  {bold('Same story, two languages')} ({r['similarity']}): {r['earlier_language']} -> {r['language']}")
-        print(dim(f"    {r['earlier_outlet']}: {r['earlier_title'][:80]}"))
-        print(dim(f"    {r['outlet']}: {r['title'][:80]}"))
+        print(dim(f"    {clean(r['earlier_outlet'])}: {clean(r['earlier_title'])[:80]}"))
+        print(dim(f"    {clean(r['outlet'])}: {clean(r['title'])[:80]}"))
     if res.get("techniques"):
         print()
         print(dim("  Sentences flagged for review by two local models (SemEval-2020 techniques; flags, not findings):"))
         for t in res["techniques"]:
-            print(f"  {t['technique']:<28} {t['distinct_sentences']:>3} distinct sentences in {t['articles']:>3} articles")
+            print(f"  {clean(t['technique']):<28} {t['distinct_sentences']:>3} distinct sentences in {t['articles']:>3} articles")
     if res.get("worldwide_factchecks"):
         print()
         print(dim("  Published fact-checks of this claim, worldwide (library of 12,000; meaning 0.8+ = same claim):"))
         for m in res["worldwide_factchecks"][:5]:
-            print(f"  {m['verdict'][:20]:<20} {m['checker'][:22]:<22} {m['date']}  {dim(m['claim'][:70])}")
+            print(f"  {clean(m['verdict'])[:20]:<20} {clean(m['checker'])[:22]:<22} {m['date']}  {dim(m['claim'][:70])}")
     if res.get("outlet_history"):
         print()
         print(dim("  Outlets in this coverage (or that it links to) whose claims fact-checkers reviewed before:"))
         for o in res["outlet_history"][:8]:
-            print(f"  {o['outlet']:<26} {o['claims']:>5} fact-checked claims by {o['checkers']} fact-checkers, latest {o['latest']}")
+            print(f"  {clean(o['outlet']):<26} {o['claims']:>5} fact-checked claims by {o['checkers']} fact-checkers, latest {o['latest']}")
     print()
     print(dim("  Countries where the claim ran, and whether a fact-check was published there:"))
     for r in res["gaps"]:
         state = col("fact-check published", "32") if r["fact_check_published"] else col("no fact-check found", "31")
-        print(f"  {r['country'] or 'Unknown':<24} {r['articles']:>3} articles  {state}")
+        print(f"  {clean(r['country']) or 'Unknown':<24} {r['articles']:>3} articles  {state}")
     print()
     print(dim(f"  Saved to {res['store']}"))
     print()
@@ -228,10 +236,10 @@ def show_factchecks(res):
     print()
     for m in res["matches"]:
         strong = (m["meaning"] or 0) >= 0.8
-        verdict = col(f"{m['verdict'][:24]:<24}", "31;1" if strong else "2")
-        print(f"  {verdict} {m['checker'][:22]:<22} {m['date']}  {dim('meaning ' + str(m['meaning']))}")
+        verdict = col(f"{clean(m['verdict'])[:24]:<24}", "31;1" if strong else "2")
+        print(f"  {verdict} {clean(m['checker'])[:22]:<22} {m['date']}  {dim('meaning ' + str(m['meaning']))}")
         print(wrap(m["claim"][:220], "      "))
-        print(dim(f"      {m['url']}"))
+        print(dim(f"      {clean(m['url'])}"))
     print()
 
 
@@ -503,5 +511,19 @@ def main(argv=None):
         show_rows(res)
 
 
+def run():
+    """Entry point: Relate's own error messages, not Python stack traces."""
+    import relate
+    try:
+        main()
+    except relate.Error as e:
+        msg = str(e)
+        if "database not found" in msg:
+            msg = "store not found. Build it with: python -m propagraph build"
+        sys.exit(f"Relate: {msg}")
+    except KeyboardInterrupt:
+        sys.exit(130)
+
+
 if __name__ == "__main__":
-    main()
+    run()
