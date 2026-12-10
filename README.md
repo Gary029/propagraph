@@ -243,6 +243,33 @@ Indonesian ones. A best match scoring 0.8 or more on meaning counts as "fact-che
 these results to every check, and lists which outlets in the coverage have had claims fact-checked before.
 Rebuild the library with `python -m propagraph factchecks --download`.
 
+## Local AI that does analysis
+
+Two local models do real work on the graph, on the user's machine, with measured accuracy
+([full write-up](docs/ai-eval.md)):
+
+**Propaganda-technique detection.** The multilingual model compares each sentence with example sentences for the
+SemEval-2020 techniques. Calibrated on half the labelled demo posts and scored on the other half: **precision 0.92,
+recall 0.88** in strict mode. On real articles, a local language model then judges each candidate ("does this
+sentence *use* the technique, or report facts?") and the survivors are shown as *sentences flagged for review*;
+a hand check shows why that caution matters (most candidates in mainstream news are near misses).
+
+```bash
+python -m propagraph techniques "This is the biggest cover-up in history. Every real patriot knows our children are in danger."
+python -m propagraph techniques --eval
+```
+
+**Ask in plain language.** A local language model (Ollama, Qwen2.5-Coder 3B) writes Cypher from the schema Relate
+reports; Relate's `classify()` refuses writes before anything runs; Relate's own error messages and result checks
+(no rows, only nulls) go back to the model, which repairs its query. 6 of 10 known questions right in one shot,
+**7 of 10 with self-repair**.
+
+```bash
+python -m propagraph ask "Which source has the highest influence score?"
+```
+
+Setup: install [Ollama](https://ollama.com), then `ollama pull qwen2.5-coder:3b`.
+
 ## Multilingual AI matching (optional)
 
 Propagraph ships two matchers for "is this text a known narrative?":
@@ -410,7 +437,7 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-37 tests cover the planted chain, debunk gaps, both matchers (AI tests skip without the model), the cluster and
+42 tests cover the planted chain, debunk gaps, both matchers (AI tests skip without the model), the cluster and
 PageRank results, live mode on offline fixtures (on-topic filter, paragraph-only links, citations, echoes),
 the desk's rollback and concurrent writers, uniqueness constraints, the fact-check library in English and
 Indonesian, the MCP tool list and its write refusal, and that `web/embed.js` produces exactly the

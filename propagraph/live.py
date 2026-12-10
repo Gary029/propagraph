@@ -75,6 +75,9 @@ WITH p, q, sim ORDER BY sim DESC
 WITH p, collect(q)[0] AS q, max(sim) AS sim
 CREATE (p)-[:LIKELY_SAME_STORY {similarity: round(sim, 3)}]->(q)
 """.strip(),
+    "techniques": "UNWIND $rows AS r MATCH (p:Post {id: r.post}) MERGE (t:Technique {id: r.technique}) "
+                  "ON CREATE SET t.name = r.name "
+                  "CREATE (p)-[:USES_TECHNIQUE {score: r.score, sentence: r.sentence, by: 'ai+llm'}]->(t)",
     "same_story_rows": "UNWIND $rows AS r MATCH (a:Post {id: r.from}), (b:Post {id: r.to}) "
                        "CREATE (a)-[:LIKELY_SAME_STORY {similarity: r.similarity}]->(b)",
     "cites": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) MATCH (b) WHERE (b:Post OR b:FactCheck) AND b.id = r.to "
@@ -178,6 +181,16 @@ MATCH (sa:Source)-[:PUBLISHED]->(a), (sb:Source)-[:PUBLISHED]->(b)
 RETURN a.language AS language, sa.name AS outlet, a.title AS title, toString(a.published) AS published,
        b.language AS earlier_language, sb.name AS earlier_outlet, b.title AS earlier_title, r.similarity AS similarity
 ORDER BY similarity DESC LIMIT 10
+""".strip(),
+    "live_techniques": """
+MATCH (p:Post)-[u:USES_TECHNIQUE]->(t:Technique)
+WITH t, count(DISTINCT p) AS articles, count(DISTINCT u.sentence) AS distinct_sentences,
+     round(avg(u.score), 3) AS mean_score, collect(DISTINCT p.language) AS languages
+MATCH (every:Post)
+WITH t, articles, distinct_sentences, mean_score, languages, count(every) AS total
+RETURN t.name AS technique, distinct_sentences, articles, round(100.0 * articles / total, 1) AS share_pct,
+       mean_score, languages
+ORDER BY distinct_sentences DESC, articles DESC
 """.strip(),
     "live_daily": """
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
@@ -436,6 +449,18 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, art
                          f"Try other key words or a longer timespan.")
     links = {u: v["links"] for u, v in pages.items()}
     derived = link_rows(data, links)
+    from . import techniques as T
+    if use_ai and T.llm_available():
+        # Two stages: the multilingual model proposes sentences (strict cuts), the local LLM confirms each.
+        # Only confirmed sentences are kept, as flags for a person to review; scores only are stored.
+        texts = [p["title"] + ". " + (pages.get(p["url"], {}).get("text") or "") for p in data["posts"]]
+        candidates = T.detect(texts, mode="strict")
+        confirmed = T.verify(candidates)
+        derived["technique_candidates"] = sum(len(c) for c in candidates)
+        import hashlib
+        derived["techniques"] = [{"post": p["id"], "technique": d["technique"], "name": d["name"], "score": d["score"],
+                                  "sentence": hashlib.sha1(d["sentence"].encode("utf-8")).hexdigest()[:12]}
+                                 for p, found in zip(data["posts"], confirmed) for d in found]
     path = LIVE_DIR / f"{slug}.rl"
     if path.exists():
         path.unlink()
@@ -453,6 +478,8 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, art
         db.execute(LIVE_LOADS["cites"], {"rows": derived["cites"]}).consume()
         db.execute(LIVE_LOADS["links_to"], {"rows": derived["links_to"]}).consume()
         db.execute(LIVE_LOADS["echoes"], {"threshold": threshold}).consume()
+        if derived.get("techniques"):
+            db.execute(LIVE_LOADS["techniques"], {"rows": derived["techniques"]}).consume()
         if vectors:
             db.execute(LIVE_LOADS["semantic"], {"rows": [{"id": p["id"], "semantic": vectors[p["url"]]}
                                                          for p in data["posts"]]}).consume()
@@ -492,7 +519,8 @@ def report(path: Path) -> dict:
                "link_coverage": db.execute(LIVE_CYPHER["live_link_coverage"]).data()[0],
                "syndication": db.execute(LIVE_CYPHER["live_syndication"]).data(),
                "languages": db.execute(LIVE_CYPHER["live_languages"]).data(),
-               "same_story": db.execute(LIVE_CYPHER["live_same_story"]).data()}
+               "same_story": db.execute(LIVE_CYPHER["live_same_story"]).data(),
+               "techniques": db.execute(LIVE_CYPHER["live_techniques"]).data()}
         saved = path.with_suffix(".json")
         if saved.exists():
             d = json.loads(saved.read_text(encoding="utf-8")).get("derived", {})

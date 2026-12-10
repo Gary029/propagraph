@@ -440,6 +440,18 @@ function renderLive(claim, data, derived = null) {
   same.slice(0, 4).forEach((r) => {
     h += `<div class="box"><p><b>Same story, ${esc(r.earlier_language)} to ${esc(r.language)}.</b><br><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} on a 0.5 to 1 scale, within 72 hours. Inferred by the multilingual model.</p></div>`;
   });
+  if (derived?.techniques?.length) {
+    const agg = {};
+    derived.techniques.forEach((t) => {
+      const a = (agg[t.name] ||= { sentences: new Set(), articles: new Set() });
+      a.sentences.add(t.sentence); a.articles.add(t.post);
+    });
+    const rowsT = Object.entries(agg).map(([name, a]) => [name, a.sentences.size, a.articles.size]).sort((x, y) => y[1] - x[1] || y[2] - x[2]);
+    h += `<h3 class="headline small">Sentences Flagged for Review</h3><p class="deck">Two local models read every article: a multilingual model proposed ${derived.technique_candidates ?? "some"} sentences that resemble SemEval-2020 propaganda techniques, and a language model running on the same machine confirmed ${derived.techniques.length}. These are flags for a person to read, not findings: mainstream reporting rarely uses these techniques, so most flags here are near misses.</p>`;
+    h += `<table><thead><tr><th>Technique</th><th class="num">Distinct sentences</th><th class="num">Articles carrying them</th></tr></thead><tbody>`;
+    rowsT.forEach(([name, s, n]) => { h += `<tr><td>${esc(name)}</td><td class="num">${s}</td><td class="num">${n}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
   if (derived?.worldwide_factchecks?.length) {
     const strong = derived.worldwide_factchecks.filter((m) => (m.meaning || 0) >= 0.8);
     h += `<h3 class="headline small">Fact-Checked Around the World</h3><p class="deck">${strong.length ? `${cap(word(strong.length))} published fact-check${strong.length === 1 ? "" : "s"} from a library of 12,000 (162 fact-checkers, 2025 onward) review this claim.` : "No published fact-check in the library reviews this exact claim."} Found by meaning and words together, in any language.</p>`;

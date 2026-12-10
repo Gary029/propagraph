@@ -1,0 +1,108 @@
+{
+ "embeddings_balanced": {
+  "precision": 0.697,
+  "recall": 0.868,
+  "f1": 0.773
+ },
+ "embeddings_strict": {
+  "precision": 0.919,
+  "recall": 0.877,
+  "techniques_on": 5
+ },
+ "two_stage": {
+  "precision": 0.823,
+  "recall": 0.693,
+  "f1": 0.752,
+  "test_posts": 59
+ },
+ "per_technique": {
+  "loaded-language": {
+   "name": "Loaded Language",
+   "cut": 0.24,
+   "precision": 0.714,
+   "recall": 0.806,
+   "f1": 0.758,
+   "test_positives": 31,
+   "strict_cut": null,
+   "strict_precision": 0,
+   "strict_recall": 0
+  },
+  "name-calling": {
+   "name": "Name Calling",
+   "cut": 0.38,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "test_positives": 10,
+   "strict_cut": 0.35,
+   "strict_precision": 1.0,
+   "strict_recall": 1.0
+  },
+  "appeal-to-fear": {
+   "name": "Appeal to Fear",
+   "cut": 0.49,
+   "precision": 0.941,
+   "recall": 1.0,
+   "f1": 0.97,
+   "test_positives": 16,
+   "strict_cut": 0.38,
+   "strict_precision": 0.762,
+   "strict_recall": 1.0
+  },
+  "flag-waving": {
+   "name": "Flag-Waving",
+   "cut": 0.43,
+   "precision": 1.0,
+   "recall": 0.75,
+   "f1": 0.857,
+   "test_positives": 12,
+   "strict_cut": 0.35,
+   "strict_precision": 1.0,
+   "strict_recall": 0.75
+  },
+  "doubt": {
+   "name": "Doubt",
+   "cut": 0.2,
+   "precision": 0.347,
+   "recall": 0.944,
+   "f1": 0.507,
+   "test_positives": 18,
+   "strict_cut": null,
+   "strict_precision": 0,
+   "strict_recall": 0
+  },
+  "exaggeration": {
+   "name": "Exaggeration",
+   "cut": 0.57,
+   "precision": 1.0,
+   "recall": 0.667,
+   "f1": 0.8,
+   "test_positives": 15,
+   "strict_cut": 0.43,
+   "strict_precision": 1.0,
+   "strict_recall": 0.667
+  },
+  "bandwagon": {
+   "name": "Bandwagon",
+   "cut": 0.34,
+   "precision": 1.0,
+   "recall": 1.0,
+   "f1": 1.0,
+   "test_positives": 12,
+   "strict_cut": 0.31,
+   "strict_precision": 1.0,
+   "strict_recall": 1.0
+  },
+  "causal-oversimplification": {
+   "name": "Causal Oversimplification",
+   "cut": 0.5,
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "test_positives": 0,
+   "strict_cut": null,
+   "strict_precision": 0,
+   "strict_recall": 0
+  }
+ }
+}

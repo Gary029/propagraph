@@ -169,6 +169,11 @@ def show_live(res):
         print(f"  {bold('Same story, two languages')} ({r['similarity']}): {r['earlier_language']} -> {r['language']}")
         print(dim(f"    {r['earlier_outlet']}: {r['earlier_title'][:80]}"))
         print(dim(f"    {r['outlet']}: {r['title'][:80]}"))
+    if res.get("techniques"):
+        print()
+        print(dim("  Sentences flagged for review by two local models (SemEval-2020 techniques; flags, not findings):"))
+        for t in res["techniques"]:
+            print(f"  {t['technique']:<28} {t['distinct_sentences']:>3} distinct sentences in {t['articles']:>3} articles")
     if res.get("worldwide_factchecks"):
         print()
         print(dim("  Published fact-checks of this claim, worldwide (library of 12,000; meaning 0.8+ = same claim):"))
@@ -266,6 +271,13 @@ def main(argv=None):
     p.add_argument("--build", metavar="FEED_JSON", help="path to a downloaded data.json")
     p.add_argument("--download", action="store_true", help="download the feed first (about 200 MB)")
     p.add_argument("--since", default="2025-01-01")
+    p = sub.add_parser("ask", help="plain-language question, answered by a local LLM (Ollama) writing Cypher")
+    p.add_argument("question", nargs="?")
+    p.add_argument("--eval", action="store_true", help="score 10 known questions with and without self-repair")
+    p.add_argument("--model", default="qwen2.5-coder:3b")
+    p = sub.add_parser("techniques", help="AI propaganda-technique detector: label text, or --eval for held-out accuracy")
+    p.add_argument("text", nargs="?")
+    p.add_argument("--eval", action="store_true", help="recalibrate on half the demo posts, score on the other half")
     p = sub.add_parser("serve", help="serve propagraph.rl over Bolt + HTTP for Neo4j drivers and tools (relate CLI)")
     p.add_argument("--bolt", type=int, default=7687)
     p.add_argument("--http", type=int, default=7474)
@@ -320,6 +332,67 @@ def main(argv=None):
         if not feed:
             sys.exit("Give --build path/to/data.json or --download.")
         print(json.dumps(fc.build_library(feed, since=a.since), indent=2))
+        return
+    if a.cmd == "ask":
+        from . import ask as A
+        try:
+            if a.eval or not a.question:
+                r = A.evaluate(a.model)
+                if a.json:
+                    print(json.dumps(r, indent=2))
+                    return
+                print()
+                for mode in ("no_repair", "repair"):
+                    print(bold(f"  {mode.replace('_', ' ')}: {r[mode]['correct']} of {r[mode]['of']} correct"))
+                print()
+                return
+            res = A.ask(a.question, model=a.model)
+        except OSError as e:
+            sys.exit(f"Could not reach Ollama on 127.0.0.1:11434 ({e}). Start it with: ollama serve")
+        if a.json:
+            print(json.dumps(res, indent=2, default=str))
+            return
+        print()
+        for i, step in enumerate(res["attempts"], 1):
+            print(dim(f"  attempt {i}:"))
+            print("    " + step["cypher"].replace(chr(10), chr(10) + "    "))
+            if step.get("error"):
+                print(col(f"    Relate: {step['error']}", "33"))
+            if step.get("check"):
+                print(col(f"    check: {step['check'][:160]}", "33"))
+        if res["rows"] is not None:
+            print()
+            show_rows(res["rows"][:10])
+        if res.get("answer"):
+            print()
+            print(bold("  " + res["answer"]))
+        print(dim(f"  ({res['seconds']} s, local model, nothing left this machine)"))
+        print()
+        return
+    if a.cmd == "techniques":
+        from . import techniques as T
+        if a.eval or not a.text:
+            r = T.evaluate()
+            if a.json:
+                print(json.dumps(r, indent=2))
+                return
+            m = r["micro"]
+            print()
+            print(bold(f"Held-out accuracy on {r['test_posts']} demo posts (calibrated on {r['calibration_posts']} others): "
+                       f"precision {m['precision']}, recall {m['recall']}, F1 {m['f1']}"))
+            print()
+            for v in r["per_technique"].values():
+                print(f"  {v['name']:<28} P {v['precision']:.2f}  R {v['recall']:.2f}  F1 {v['f1']:.2f}  "
+                      f"{dim('n=' + str(v['test_positives']) + ', cut ' + str(v['cut']))}")
+            print()
+            return
+        found = T.detect([a.text])[0]
+        if a.json:
+            print(json.dumps(found, indent=2, ensure_ascii=False))
+        elif not found:
+            print("  No technique found.")
+        for d in ([] if a.json else found):
+            print(f"  {d['name']:<28} {d['score']}  \"{d['sentence'][:90]}\"")
         return
     if a.cmd == "serve":
         from .neo4j_bridge import serve

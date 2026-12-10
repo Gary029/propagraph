@@ -2,21 +2,23 @@
  "claim": "vaccine autism",
  "lang": null,
  "timespan": "4weeks",
- "fetched": "2026-12-10T16:20:39",
- "pages_read": 84,
+ "fetched": "2026-12-10T17:27:20",
+ "pages_read": 85,
  "multilingual_model": true,
  "on_topic": [
   "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/",
   "https://littleapplepost.com/posts/b5d1e82d-0f42-4615-b8a1-3d949953a5ac",
   "https://www.wfyi.org/health/2026-11-17/us-has-lost-measles-elimination-status-global-health-authorities-say",
   "https://www.cidrap.umn.edu/childhood-vaccines/return-endemic-measles-likely-harbinger-future-crises",
+  "https://lancasteronline.com/opinion/editorials/lancaster-county-helped-measles-to-make-a-comeback-heres-why-vaccination-is-imperative-editorial/article_d28ca71f-6430-4024-bb58-aa99fb2febf8.html",
   "https://www.naturalnews.com/2026-11-23-florida-medicaid-data-study-health-correlates-vaccination.html",
   "https://www.capitalgazette.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "http://www.thegazette.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_ffc593c2-a033-57bf-bb16-52343fef159b.html",
-  "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
+  "https://www.bostonherald.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "http://www.stardem.com/ap/nation/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_d5d60ac8-3b02-5da0-968a-561b7dfb4587.html",
   "https://www.gjsentinel.com/opinion/columns/an-open-message-to-grand-valley-moms-and-dads/article_a58a6f51-04f0-49b8-960d-91c590895670.html",
   "https://www.chicagotribune.com/2026/11/24/cdc-director-investigation/",
+  "https://www.mainlinemedianews.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "https://www.yahoo.com/news/politics/articles/cdc-director-erica-schwartz-defends-201114854.html",
   "https://www.union-bulletin.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_27c14648-84f6-5d3f-b532-d02a4fd4676e.html",
   "https://www.wvtm13.com/article/cdc-director-erica-schwartz-investigation-measles/74523765",
@@ -83,7 +85,8 @@
   "https://www.rentonreporter.com/2026/12/01/born-before-1968-you-may-need-a-new-dose-of-the-measles-vaccine/",
   "https://www.kcra.com/article/measles-risk-born-1989-health/74567472",
   "https://www.koco.com/article/measles-risk-born-1989-health/74567472",
-  "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/"
+  "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/",
+  "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination"
  ],
  "match_info": {
   "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/": [
@@ -102,6 +105,10 @@
    "words",
    0.285
   ],
+  "https://lancasteronline.com/opinion/editorials/lancaster-county-helped-measles-to-make-a-comeback-heres-why-vaccination-is-imperative-editorial/article_d28ca71f-6430-4024-bb58-aa99fb2febf8.html": [
+   "words",
+   0.342
+  ],
   "https://www.naturalnews.com/2026-11-23-florida-medicaid-data-study-health-correlates-vaccination.html": [
    "words",
    0.277
@@ -114,9 +121,9 @@
    "words",
    0.133
   ],
-  "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
+  "https://www.bostonherald.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
    "words",
-   0.132
+   0.139
   ],
   "http://www.stardem.com/ap/nation/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_d5d60ac8-3b02-5da0-968a-561b7dfb4587.html": [
    "words",
@@ -129,6 +136,10 @@
   "https://www.chicagotribune.com/2026/11/24/cdc-director-investigation/": [
    "words",
    0.094
+  ],
+  "https://www.mainlinemedianews.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
+   "words",
+   0.142
   ],
   "https://www.yahoo.com/news/politics/articles/cdc-director-erica-schwartz-defends-201114854.html": [
    "words",
@@ -172,27 +183,27 @@
   ],
   "https://abcnews4.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.412
   ],
   "https://foxbaltimore.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.411
+   0.409
   ],
   "https://cnycentral.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.409
   ],
   "https://wlos.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.403
+   0.409
   ],
   "https://fox42kptm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.414
   ],
   "https://newschannel9.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.411
   ],
   "https://kpic.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -200,15 +211,15 @@
   ],
   "https://www.timesargus.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_a9f7feb6-e882-5712-9e08-87f6116df7bf.html": [
    "words",
-   0.087
+   0.086
   ],
   "https://fox11online.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.411
   ],
   "https://nbc24.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.41
   ],
   "https://www.ksat.com/health/2026/11/24/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
    "words",
@@ -216,27 +227,27 @@
   ],
   "https://wjla.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.41
   ],
   "https://wgme.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.409
+   0.405
   ],
   "https://cbs6albany.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.408
   ],
   "https://siouxlandnews.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.411
   ],
   "https://wtov9.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.41
   ],
   "https://nebraska.tv/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.413
   ],
   "https://www.wdio.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
    "words",
@@ -244,7 +255,7 @@
   ],
   "https://mynews4.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.405
   ],
   "https://wcti12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -256,63 +267,63 @@
   ],
   "https://nbc16.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.406
   ],
   "https://cbs2iowa.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.41
   ],
   "https://wgxa.tv/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.408
+   0.41
   ],
   "https://midmichigannow.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.412
   ],
   "https://katv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.405
   ],
   "https://wjactv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.411
   ],
   "https://turnto10.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.409
   ],
   "https://foxrochester.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.41
   ],
   "https://news3lv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.408
+   0.407
   ],
   "https://foxsanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.413
   ],
   "https://weartv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.408
+   0.411
   ],
   "https://nbcmontana.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.404
   ],
   "https://ktxs.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.413
   ],
   "https://fox23maine.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.409
   ],
   "https://kval.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.405
   ],
   "https://katu.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -324,15 +335,15 @@
   ],
   "https://upnorthlive.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.413
   ],
   "https://abc7amarillo.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.41
   ],
   "https://foxreno.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.405
   ],
   "https://abc6onyourside.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -340,11 +351,11 @@
   ],
   "https://kfdm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.4
+   0.41
   ],
   "https://13wham.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.41
   ],
   "https://myfox28columbus.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -352,19 +363,19 @@
   ],
   "https://kfoxtv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.411
   ],
   "https://bakersfieldnow.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.408
+   0.407
   ],
   "https://cbs12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.409
+   0.414
   ],
   "https://wwmt.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.406
+   0.411
   ],
   "https://fox17.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -372,7 +383,7 @@
   ],
   "https://news4sanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.409
   ],
   "https://www.whec.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
    "words",
@@ -397,6 +408,10 @@
   "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/": [
    "words",
    0.32
+  ],
+  "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination": [
+   "words",
+   0.411
   ]
  },
  "articles": [
@@ -1327,13 +1342,15 @@
    "art-003",
    "art-004",
    "art-005",
+   "art-006",
    "art-007",
    "art-008",
    "art-009",
-   "art-010",
+   "art-011",
    "art-012",
    "art-013",
    "art-014",
+   "art-016",
    "art-017",
    "art-018",
    "art-020",
@@ -1400,7 +1417,8 @@
    "art-088",
    "art-089",
    "art-090",
-   "art-091"
+   "art-091",
+   "art-092"
   ],
   "cites": [],
   "links_to": [
@@ -1713,6 +1731,18 @@
    {
     "from": "art-005",
     "domain": "who.int",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-006",
+    "domain": "chop.edu",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-006",
+    "domain": "healthychildren.org",
     "links": 1,
     "type": "linked"
    },
@@ -2059,25 +2089,25 @@
     "type": "linked"
    },
    {
-    "from": "art-010",
+    "from": "art-011",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-010",
+    "from": "art-011",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-010",
+    "from": "art-011",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-010",
+    "from": "art-011",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
@@ -2115,6 +2145,30 @@
    {
     "from": "art-014",
     "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-016",
+    "domain": "apnews.com",
+    "links": 15,
+    "type": "linked"
+   },
+   {
+    "from": "art-016",
+    "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-016",
+    "domain": "ap.org",
+    "links": 2,
+    "type": "linked"
+   },
+   {
+    "from": "art-016",
+    "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
@@ -4259,6 +4313,562 @@
     "domain": "who.int",
     "links": 1,
     "type": "linked"
+   }
+  ],
+  "technique_candidates": 239,
+  "techniques": [
+   {
+    "post": "art-002",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.542,
+    "sentence": "155b93bceb72"
+   },
+   {
+    "post": "art-004",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.541,
+    "sentence": "8d77ec88b3f5"
+   },
+   {
+    "post": "art-005",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.506,
+    "sentence": "f7804c965e0b"
+   },
+   {
+    "post": "art-008",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-009",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-011",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-012",
+    "technique": "name-calling",
+    "name": "Name Calling",
+    "score": 0.42,
+    "sentence": "10c25657a3a8"
+   },
+   {
+    "post": "art-012",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-014",
+    "technique": "name-calling",
+    "name": "Name Calling",
+    "score": 0.42,
+    "sentence": "10c25657a3a8"
+   },
+   {
+    "post": "art-014",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-016",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-020",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-021",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-022",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-023",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-025",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-026",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-027",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-029",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-031",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-032",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-033",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-034",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-036",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-037",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-038",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-039",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-040",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-041",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-042",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-043",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-045",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-046",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-047",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-048",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-049",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-050",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-051",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-052",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-054",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-055",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-056",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-057",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-058",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-059",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-060",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-061",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-062",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-063",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-064",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-065",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-066",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-067",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-068",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-069",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-070",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-071",
+    "technique": "flag-waving",
+    "name": "Flag-Waving",
+    "score": 0.553,
+    "sentence": "ae031d63d1f5"
+   },
+   {
+    "post": "art-071",
+    "technique": "exaggeration",
+    "name": "Exaggeration",
+    "score": 0.52,
+    "sentence": "5ebe1a26d045"
+   },
+   {
+    "post": "art-072",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-073",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-074",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-075",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-076",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-077",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-078",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-079",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-080",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-081",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-082",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-083",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-084",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.48,
+    "sentence": "dc0000c8aac2"
+   },
+   {
+    "post": "art-085",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.516,
+    "sentence": "f714239ba886"
+   },
+   {
+    "post": "art-086",
+    "technique": "exaggeration",
+    "name": "Exaggeration",
+    "score": 0.52,
+    "sentence": "daf7a748a075"
+   },
+   {
+    "post": "art-088",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.564,
+    "sentence": "e69b3b14d03c"
+   },
+   {
+    "post": "art-089",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.567,
+    "sentence": "44c44c8e0c14"
+   },
+   {
+    "post": "art-089",
+    "technique": "exaggeration",
+    "name": "Exaggeration",
+    "score": 0.465,
+    "sentence": "1f92a4be99aa"
+   },
+   {
+    "post": "art-090",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.567,
+    "sentence": "44c44c8e0c14"
+   },
+   {
+    "post": "art-090",
+    "technique": "exaggeration",
+    "name": "Exaggeration",
+    "score": 0.465,
+    "sentence": "1f92a4be99aa"
+   },
+   {
+    "post": "art-091",
+    "technique": "appeal-to-fear",
+    "name": "Appeal to Fear",
+    "score": 0.439,
+    "sentence": "0dd0c0af8659"
    }
   ],
   "same_story": [],

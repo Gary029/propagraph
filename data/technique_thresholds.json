@@ -1,0 +1,22 @@
+{
+ "balanced": {
+  "loaded-language": 0.24,
+  "name-calling": 0.38,
+  "appeal-to-fear": 0.49,
+  "flag-waving": 0.43,
+  "doubt": 0.2,
+  "exaggeration": 0.57,
+  "bandwagon": 0.34,
+  "causal-oversimplification": 0.5
+ },
+ "strict": {
+  "loaded-language": null,
+  "name-calling": 0.35,
+  "appeal-to-fear": 0.38,
+  "flag-waving": 0.35,
+  "doubt": null,
+  "exaggeration": 0.43,
+  "bandwagon": 0.31,
+  "causal-oversimplification": null
+ }
+}

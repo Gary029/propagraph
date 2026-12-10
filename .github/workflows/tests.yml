@@ -42,4 +42,4 @@ jobs:
           path: ~/.cache/fastembed
           key: fastembed-paraphrase-multilingual-minilm-l12-v2
       - run: pip install -r requirements-ai.txt pytest
-      - run: python -m pytest -q -rs tests/test_match.py tests/test_factchecks.py
+      - run: python -m pytest -q -rs tests/test_match.py tests/test_factchecks.py tests/test_ai.py
