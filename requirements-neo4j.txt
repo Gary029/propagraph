@@ -1,4 +1,4 @@
 # Optional: Neo4j ecosystem extras (official driver for the Bolt example, neo4j-viz exports)
 -r requirements.txt
 neo4j>=5.20
-neo4j-viz>=1.0
+neo4j-viz>=1.14.0
