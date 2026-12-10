@@ -1,12 +1,14 @@
 // The chain in 3D: every post of one narrative on a table, time left to right, one row per kind of source.
-// Each mark has one job: a sphere is a post (size = the audience of its source), a grey line is one post citing
-// another, the red thread is the laundering chain with dots flowing from the origin towards the headline.
+// Each mark has one job: a printed sheet is a post (paper tinted by the kind of source, size = the audience of its
+// source), a pile is several posts on one day, a grey line is one post citing another, and the red thread is the
+// laundering chain with dots flowing from the origin towards the headline.
 import { esc } from "./safe.js";
+import { flatSheet, table } from "./shapes3d.js";
 
 const LANES = ["anonymous", "fringe", "influencer", "mainstream"];
 const LANE_NAME = { anonymous: "Anonymous", fringe: "Fringe sites", influencer: "Influencers", mainstream: "Mainstream news" };
 const LANE_Z = { anonymous: -96, fringe: -32, influencer: 32, mainstream: 96 };
-const DAY_X = 34, STACK_Y = 9;
+const DAY_X = 34, STACK_Y = 1.7;   // sheets in a pile sit on top of each other
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const fmtDay = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -32,7 +34,7 @@ export function chain3d(root, data, colors) {
     const k = pile.get(key) || 0; pile.set(key, k + 1);
     const onPath = hopOf.has(p.id);
     return { ...p, onPath, hop: hopOf.get(p.id), origin: hopOf.get(p.id) === 0,
-      fx: x0 + days(p.published) * DAY_X, fy: onPath ? 0 : STACK_Y * (k + 1), fz: LANE_Z[p.source_type] ?? 0 };
+      fx: x0 + days(p.published) * DAY_X, fy: STACK_Y * k, fz: LANE_Z[p.source_type] ?? 0 };
   });
   const byId = new Map(nodes.map((n) => [n.id, n]));
   // CITES points from the newer post to the older one; the drawn thread runs origin -> headline so its dots flow forward
@@ -43,7 +45,7 @@ export function chain3d(root, data, colors) {
   // the table: faint lane rules and a time axis, drawn as links between invisible anchor points
   const xEnd = x0 + span * DAY_X + 14;
   LANES.forEach((l) => {
-    nodes.push({ id: "lane-a:" + l, guide: true, fx: x0 - 14, fy: -6, fz: LANE_Z[l] }, { id: "lane-b:" + l, guide: true, fx: xEnd, fy: -6, fz: LANE_Z[l] });
+    nodes.push({ id: "lane-a:" + l, guide: true, fx: x0 - 14, fy: -0.4, fz: LANE_Z[l] }, { id: "lane-b:" + l, guide: true, fx: xEnd, fy: -0.4, fz: LANE_Z[l] });
     links.push({ source: "lane-a:" + l, target: "lane-b:" + l, guide: true });
   });
 
@@ -54,26 +56,34 @@ export function chain3d(root, data, colors) {
     .width(canvas.clientWidth).height(canvas.clientHeight)
     .cooldownTicks(1).warmupTicks(1)
     .nodeVisibility((n) => !n.guide).linkVisibility(() => true)
-    .nodeRelSize(3.2).nodeVal((n) => n.onPath ? audience(n) * 2.4 : audience(n))
-    .nodeColor(color).nodeOpacity(1).nodeResolution(20)
+    .nodeThreeObject((n) => n.guide ? null : flatSheet(n.origin ? "origin" : n.source_type, color(n), Math.max(n.onPath ? 15 : 0, (9 + audience(n) * 3.2) * (n.onPath ? 1.2 : 1))))
     .nodeLabel((n) => n.guide ? "" : `<b>${esc(n.source)}</b><br>${esc(fmtDay(n.published))}`)
     .linkColor((l) => l.guide ? "#cbbfa6" : l.path ? colors.origin : "#8d867a")
     .linkWidth((l) => l.path ? 2.6 : l.guide ? 0.4 : 0.35).linkOpacity(0.7)
-    .linkCurvature((l) => l.path ? 0.25 : 0)
+    .linkCurvature((l) => l.path ? 0.35 : 0).linkCurveRotation((l) => l.path ? Math.PI / 2 : 0)
     .linkDirectionalParticles((l) => l.path && !reduceMotion() ? 3 : 0)
     .linkDirectionalParticleWidth(2.4).linkDirectionalParticleSpeed(0.008)
     .linkDirectionalParticleColor(() => colors.origin)
     .graphData({ nodes, links });
+  // the table everything is laid out on
+  const tableW = xEnd - x0 + 50, tableD = 2 * LANE_Z.mainstream + 80;
+  const top = table(tableW, tableD, span + 1);
+  top.position.set((x0 - 30 + xEnd + 20) / 2, -1.2, 10);
+  G.scene().add(top);
 
   // a three-quarter view from above the table, far enough back to hold every day and every row
-  const far = Math.max(230, span * DAY_X * 0.72);
-  const home = () => G.cameraPosition({ x: -12, y: far * 1.05, z: far * 0.78 }, { x: -12, y: 0, z: 8 }, reduceMotion() ? 0 : 900);
+  // narrow screens need the camera further back to keep every row and day in view
+  const aspect = Math.max(0.5, canvas.clientWidth / Math.max(1, canvas.clientHeight));
+  const far = Math.max(230, span * DAY_X * 0.72) * Math.max(1, 1.7 / aspect);
+  const cx = aspect < 1.2 ? -12 - span * DAY_X * 0.2 : -12;     // leave room for the row names on narrow screens
+  const home = () => G.cameraPosition({ x: cx, y: far * 1.05, z: far * 0.78 }, { x: cx, y: 0, z: 8 }, reduceMotion() ? 0 : 900);
   home();
 
   // HTML labels pinned to 3D points: row names, day ticks, hop tags
   const tags = [];
   const addTag = (cls, html, pos) => { const d = document.createElement("div"); d.className = "c3-tag " + cls; d.innerHTML = html; labels.appendChild(d); tags.push({ d, pos }); };
-  LANES.forEach((l) => addTag("lane", LANE_NAME[l], { x: x0 - 16, y: 0, z: LANE_Z[l] }));
+  const SHORT = { anonymous: "Anon.", fringe: "Fringe", influencer: "Influencers", mainstream: "Mainstream" };
+  LANES.forEach((l) => addTag("lane", aspect < 1.2 ? SHORT[l] : LANE_NAME[l], { x: x0 - 16, y: 0, z: LANE_Z[l] }));
   for (let d = 0; d <= span; d += span > 9 ? 2 : 1) addTag("tick", fmtShort(new Date(t0 + d * 864e5).toISOString()), { x: x0 + d * DAY_X, y: -6, z: LANE_Z.mainstream + 30 });
   nodes.filter((n) => n.onPath).forEach((n) => addTag(n.origin ? "hop origin" : "hop", n.origin ? "Origin" : "Hop " + n.hop, { x: n.fx, y: 0, z: n.fz }));
   let raf = 0;

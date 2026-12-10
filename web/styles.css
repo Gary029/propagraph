@@ -393,3 +393,12 @@ details.more[open] > summary::before { content: "\2212 "; }
 
 .saved-row { margin-top: 12px; padding-top: 12px; border-top: 1px dotted var(--faint); }
 .saved-row select { flex: 1; min-width: 0; }
+
+/* key swatches matching the 3D shapes */
+.sw-sheet { display: inline-block; width: 14px; height: 10px; border: 1px solid var(--ink); vertical-align: middle; }
+.sw-sheet.anonymous { background: #cdc8be; } .sw-sheet.fringe { background: #e0cba5; } .sw-sheet.influencer { background: #d6cbe2; }
+.sw-sheet.mainstream { background: #c3d3e4; } .sw-sheet.origin { background: #e2a9a2; }
+.sw-sheet + .sw-sheet { margin-left: -2px; }
+.sw-badge { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; font: 700 10px/1 Georgia, serif; color: var(--ink); }
+.sw-badge.reached { background: var(--factcheck); } .sw-badge.missed { background: var(--ink); } .sw-badge.ring { background: #d9a6a6; }
+.sw-sheet, .sw-badge, .dot, .sq, .ln { flex-shrink: 0; }

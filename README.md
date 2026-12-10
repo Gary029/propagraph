@@ -454,8 +454,8 @@ The web view is a newspaper, *The Propagraph*, with Relate running inside the pa
 
 | Section | What it shows |
 | --- | --- |
-| Front Page | The trace of a headline back to its origin, written up as a story, with the chain in interactive 3D: time left to right, one row per kind of source, sphere size = audience. **Play the chain** walks hop by hop with what each step did |
-| The Network | Who carried the claim and who never heard the correction: posts, citations and communities in 3D (black = a community the fact-check never reached), plus the PageRank hubs |
+| Front Page | The trace of a headline back to its origin, written up as a story, with the chain in interactive 3D: time left to right, one row per kind of source, each post a printed sheet sized by audience. **Play the chain** walks hop by hop with what each step did |
+| The Network | Who carried the claim and who never heard the correction: posts, citations and communities in 3D (printed sheets for posts, crowd badges for communities: black = never reached by the fact-check), plus the PageRank hubs |
 | Claim Check | Paste any text: word hashing, or the multilingual AI model in the browser |
 | Corrections | Which communities never saw the fact-check |
 | The Amplifiers | Coordination clusters from network analysis, coordinated vs organic |

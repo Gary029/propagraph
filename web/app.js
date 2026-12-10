@@ -116,11 +116,11 @@ function doTrace() {
         <div class="c3-controls"><button class="btn" data-c3="play">Play the chain</button><button class="btn btn-ghost" data-c3="prev">Previous</button><button class="btn btn-ghost" data-c3="next">Next</button><button class="btn btn-ghost" data-c3="reset">Overview</button></div></div>
       <div class="c3-stage"><div class="c3-canvas" role="img" aria-label="Interactive 3D model of every post in this narrative, laid out by day and source type, with the laundering chain in red."></div><div class="c3-labels" aria-hidden="true"></div><div class="c3-card" hidden aria-live="polite"></div></div>
       <figcaption class="c3-key">
-        <span class="key"><i class="dot fringe"></i><b>Sphere</b> one post; bigger means its source reaches more people</span>
-        <span class="key"><i class="dot anonymous"></i><i class="dot fringe"></i><i class="dot influencer"></i><i class="dot mainstream"></i><b>Colour</b> the kind of source, matching its row</span>
+        <span class="key"><i class="sw-sheet fringe"></i><b>Sheet</b> one post, printed on its source&rsquo;s paper; bigger means its source reaches more people</span>
+        <span class="key"><i class="sw-sheet anonymous"></i><i class="sw-sheet fringe"></i><i class="sw-sheet influencer"></i><i class="sw-sheet mainstream"></i><i class="sw-sheet origin"></i><b>Paper</b> grey anonymous, kraft fringe, lilac influencer, blue mainstream, red the origin</span>
         <span class="key"><i class="ln"></i><b>Grey line</b> one post citing another</span>
         <span class="key"><i class="ln red"></i><b>Red thread</b> the laundering chain; dots flow from origin to headline</span>
-        <span class="key"><b>Piles</b> several posts on one day: volume that makes a claim look established</span>
+        <span class="key"><b>Pile</b> several posts on one day: volume that makes a claim look established</span>
       </figcaption></figure>`;
     h += `<div class="route">${routeMap(rows)}</div>`;
     h += `<p class="route-caption">The route. Each arrow is a <code>CITES</code> link stored in the graph; red marks the post that cites nothing, where the claim began.</p>`;
@@ -158,7 +158,7 @@ async function mountChain3d(rows) {
   const root = $("#chain3d");
   if (!root) return;
   try {
-    await loadForceGraph();
+    await Promise.all([loadForceGraph(), import("./shapes3d.js").then((m) => m.loadThree())]);
     const nid = run(Q.narrative_of, { post_id: rows[rows.length - 1].post_id })[0]?.id;
     const posts = run(Q.network_posts, { narrative_id: nid }), cites = run(Q.network_cites, { narrative_id: nid });
     const { chain3d } = await import("./chain3d.js");
@@ -186,7 +186,8 @@ function loadForceGraph() {
 
 async function doNetwork() {
   const el = $("#net-3d"), out = $("#net-out");
-  try { await loadForceGraph(); } catch (e) { fail(out, e); return; }
+  let shapes;
+  try { [, shapes] = await Promise.all([loadForceGraph(), import("./shapes3d.js")]); await shapes.loadThree(); } catch (e) { fail(out, e); return; }
   try {
     const nid = $("#net-narrative").value, showRing = $("#net-ring").checked;
     const posts = run(Q.network_posts, { narrative_id: nid });
@@ -244,8 +245,11 @@ async function doNetwork() {
     }
     graph3d.width(el.clientWidth).height(el.clientHeight)
       .nodeColor(nodeColor)
-      // posts sized by audience (log of followers), communities large so the black ones stand out
-      .nodeVal((n) => n.kind === "community" ? 9 : n.kind === "ring" ? 0.6 : Math.max(0.8, Math.log10(Math.max(10, n.followers || 10)) - 2) * (n.path ? 1.8 : 1))
+      // each kind of thing has its own shape: printed sheets for posts (size = audience), crowd badges for
+      // communities, "@" badges for ring accounts
+      .nodeThreeObject((n) => n.kind === "community" ? shapes.communitySprite(n.reached, 18)
+        : n.kind === "ring" ? shapes.accountSprite(4)
+        : shapes.cardSprite(n.origin ? "origin" : n.type, nodeColor(n), Math.max(n.path ? 16 : 0, (9 + Math.max(0.8, Math.log10(Math.max(10, n.followers || 10)) - 2) * 4) * (n.path ? 1.3 : 1))))
       .nodeLabel(label)
       .linkColor((l) => l.path ? COLORS.origin : l.kind === "cites" ? "#5f5a52" : l.kind === "amp" ? "#e6d3cf" : "#d6cdbb")
       .linkWidth((l) => l.path ? 3 : l.kind === "cites" ? 0.6 : 0)
@@ -259,7 +263,7 @@ async function doNetwork() {
 
     const missed = gaps.filter((g) => !g.fact_check_arrived).length;
     const parts = [`${posts.length} posts`, `${cites.length} citations`, `${comms.size} communities`].concat(showRing ? [`${ringIds.size} amplifier accounts`] : []);
-    $("#net-caption").innerHTML = `This plate holds ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. The red thread is the laundering path behind ${esc(headline?.source ?? "the headline")}; the ${word(missed)} black ${missed === 1 ? "sphere is a community" : "spheres are communities"} that never saw the fact-check; the green ones did.`;
+    $("#net-caption").innerHTML = `This plate holds ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. The red thread is the laundering path behind ${esc(headline?.source ?? "the headline")}; the ${word(missed)} black ${missed === 1 ? "crowd is a community" : "crowds are communities"} that never saw the fact-check; the green ones did.`;
     const hubs = run(Q.influence);
     let hh = `<h3 class="headline small">The Hubs the Chains Depend On</h3><p class="deck">PageRank over every citation: an outlet ranks high when posts that are themselves cited cite it.</p>`;
     hh += `<table><thead><tr><th>Source</th><th>Type</th><th class="num">Posts</th><th class="num">Influence</th></tr></thead><tbody>`;
