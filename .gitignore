@@ -7,3 +7,5 @@ __pycache__/
 .relate.writer
 bench/
 data/claimreview.json
+neo4j.env
+aura-mirror.rl

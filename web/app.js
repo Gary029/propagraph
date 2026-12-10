@@ -111,6 +111,10 @@ function doTrace() {
     let h = `<h2 class="headline">From ${ORIGIN_PHRASE[origin.source_type] ?? "Nowhere"} to ${esc(top.source)} in ${cap(word(days))} Days</h2>`;
     h += `<p class="deck">How "${esc(top.title)}" travelled ${word(top.hop)} hops through ${word(new Set(rows.map((r) => r.source)).size)} outlets, picking up ${word(techs.size)} propaganda techniques on the way to the national news.</p>`;
     h += `<p class="byline"><span>Investigation &middot; By the Propagraph Desk</span><span>${esc(longDate(top.published))}</span><span>Sources traced: ${rows.length}</span></p>`;
+    if (rows.some((r) => r.post_id === "post-001")) {
+      h += `<figure class="lead-plate"><img src="chain-plate.jpg" width="2000" height="1125" alt="A model table: every post of the fluoride narrative as a sheet of newsprint, laid out by day and source type, with the laundering chain strung in red from the anonymous origin to the national broadcaster." loading="lazy" decoding="async">
+        <figcaption><b>The chain, set in type.</b> Every post of the fluoride narrative as a printed sheet, placed by day (left to right) and source type (front to back). The paper stock tells the type: grey anonymous, kraft fringe, lilac influencer, blue mainstream, with the origin on red stock. Grey threads are citations; the red thread is the laundering chain. Rendered in Blender from <code>propagraph.rl</code>.</figcaption></figure>`;
+    }
     h += `<div class="route">${routeMap(rows)}</div>`;
     h += `<p class="route-caption">The route. Each arrow is a <code>CITES</code> link stored in the graph; red marks the post that cites nothing, where the claim began.</p>`;
     h += `<div class="columns">`;

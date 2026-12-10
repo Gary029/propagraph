@@ -1,0 +1,461 @@
+{
+ "posts": [
+  {
+   "id": "post-002",
+   "type": "anonymous",
+   "source": "TruthDrop (anonymous blog)",
+   "published": "2026-11-02T19:58:00Z",
+   "day": 0.0
+  },
+  {
+   "id": "post-020",
+   "type": "fringe",
+   "source": "Veridia Patriot Daily",
+   "published": "2026-11-03T14:28:00Z",
+   "day": 0.771
+  },
+  {
+   "id": "post-003",
+   "type": "fringe",
+   "source": "Veridia Patriot Daily",
+   "published": "2026-11-03T17:30:00Z",
+   "day": 0.897
+  },
+  {
+   "id": "post-007",
+   "type": "fringe",
+   "source": "Citizen Watch Veridia",
+   "published": "2026-11-04T14:18:00Z",
+   "day": 1.764
+  },
+  {
+   "id": "post-019",
+   "type": "fringe",
+   "source": "True North Courier",
+   "published": "2026-11-04T14:28:00Z",
+   "day": 1.771
+  },
+  {
+   "id": "post-017",
+   "type": "fringe",
+   "source": "Daily Sentinel Online",
+   "published": "2026-11-04T15:39:00Z",
+   "day": 1.82
+  },
+  {
+   "id": "post-014",
+   "type": "fringe",
+   "source": "Citizen Watch Veridia",
+   "published": "2026-11-04T19:51:00Z",
+   "day": 1.995
+  },
+  {
+   "id": "post-013",
+   "type": "fringe",
+   "source": "Daily Sentinel Online",
+   "published": "2026-11-04T20:43:00Z",
+   "day": 2.031
+  },
+  {
+   "id": "post-008",
+   "type": "fringe",
+   "source": "Real Veridia News",
+   "published": "2026-11-05T15:21:00Z",
+   "day": 2.808
+  },
+  {
+   "id": "post-004",
+   "type": "fringe",
+   "source": "The Unfiltered Wire",
+   "published": "2026-11-05T15:46:00Z",
+   "day": 2.825
+  },
+  {
+   "id": "post-021",
+   "type": "fringe",
+   "source": "The Awake Times",
+   "published": "2026-11-06T19:09:00Z",
+   "day": 3.966
+  },
+  {
+   "id": "post-011",
+   "type": "fringe",
+   "source": "Heartland Herald Web",
+   "published": "2026-11-07T12:34:00Z",
+   "day": 4.692
+  },
+  {
+   "id": "post-005",
+   "type": "fringe",
+   "source": "Real Veridia News",
+   "published": "2026-11-07T13:09:00Z",
+   "day": 4.716
+  },
+  {
+   "id": "post-016",
+   "type": "fringe",
+   "source": "Northstar Report",
+   "published": "2026-11-07T14:44:00Z",
+   "day": 4.782
+  },
+  {
+   "id": "post-018",
+   "type": "fringe",
+   "source": "Citizen Watch Veridia",
+   "published": "2026-11-07T15:28:00Z",
+   "day": 4.812
+  },
+  {
+   "id": "post-009",
+   "type": "fringe",
+   "source": "Veridia Patriot Daily",
+   "published": "2026-11-07T16:00:00Z",
+   "day": 4.835
+  },
+  {
+   "id": "post-031",
+   "type": "influencer",
+   "source": "@mama_rina",
+   "published": "2026-11-07T17:28:00Z",
+   "day": 4.896
+  },
+  {
+   "id": "post-022",
+   "type": "fringe",
+   "source": "Signal Fire News",
+   "published": "2026-11-07T20:23:00Z",
+   "day": 5.017
+  },
+  {
+   "id": "post-029",
+   "type": "influencer",
+   "source": "@striker_9",
+   "published": "2026-11-07T21:05:00Z",
+   "day": 5.047
+  },
+  {
+   "id": "post-024",
+   "type": "influencer",
+   "source": "@studentvoice",
+   "published": "2026-11-07T21:29:00Z",
+   "day": 5.063
+  },
+  {
+   "id": "post-012",
+   "type": "fringe",
+   "source": "Veridia Patriot Daily",
+   "published": "2026-11-08T12:08:00Z",
+   "day": 5.674
+  },
+  {
+   "id": "post-015",
+   "type": "fringe",
+   "source": "The Awake Times",
+   "published": "2026-11-08T15:31:00Z",
+   "day": 5.815
+  },
+  {
+   "id": "post-030",
+   "type": "influencer",
+   "source": "@farmer_jono",
+   "published": "2026-11-08T16:49:00Z",
+   "day": 5.869
+  },
+  {
+   "id": "post-033",
+   "type": "influencer",
+   "source": "@farmer_jono",
+   "published": "2026-11-08T17:17:00Z",
+   "day": 5.888
+  },
+  {
+   "id": "post-010",
+   "type": "fringe",
+   "source": "Citizen Watch Veridia",
+   "published": "2026-11-08T17:50:00Z",
+   "day": 5.911
+  },
+  {
+   "id": "post-006",
+   "type": "influencer",
+   "source": "@mama_rina",
+   "published": "2026-11-09T12:04:00Z",
+   "day": 6.671
+  },
+  {
+   "id": "post-027",
+   "type": "influencer",
+   "source": "@techbro_kai",
+   "published": "2026-11-09T16:50:00Z",
+   "day": 6.869
+  },
+  {
+   "id": "post-035",
+   "type": "influencer",
+   "source": "@drbram_wellness",
+   "published": "2026-11-09T17:48:00Z",
+   "day": 6.91
+  },
+  {
+   "id": "post-028",
+   "type": "influencer",
+   "source": "@mama_rina",
+   "published": "2026-11-09T18:52:00Z",
+   "day": 6.954
+  },
+  {
+   "id": "post-023",
+   "type": "influencer",
+   "source": "@nana_cooks",
+   "published": "2026-11-09T19:04:00Z",
+   "day": 6.963
+  },
+  {
+   "id": "post-034",
+   "type": "influencer",
+   "source": "@drbram_wellness",
+   "published": "2026-11-10T12:01:00Z",
+   "day": 7.669
+  },
+  {
+   "id": "post-036",
+   "type": "influencer",
+   "source": "@drbram_wellness",
+   "published": "2026-11-10T12:20:00Z",
+   "day": 7.682
+  },
+  {
+   "id": "post-039",
+   "type": "mainstream",
+   "source": "Morning Post Veridia",
+   "published": "2026-11-10T15:06:00Z",
+   "day": 7.797
+  },
+  {
+   "id": "post-026",
+   "type": "influencer",
+   "source": "@nana_cooks",
+   "published": "2026-11-10T15:23:00Z",
+   "day": 7.809
+  },
+  {
+   "id": "post-038",
+   "type": "mainstream",
+   "source": "Coastal Gazette",
+   "published": "2026-11-10T16:45:00Z",
+   "day": 7.866
+  },
+  {
+   "id": "post-025",
+   "type": "influencer",
+   "source": "@striker_9",
+   "published": "2026-11-10T18:50:00Z",
+   "day": 7.953
+  },
+  {
+   "id": "post-032",
+   "type": "influencer",
+   "source": "@studentvoice",
+   "published": "2026-11-10T21:00:00Z",
+   "day": 8.043
+  },
+  {
+   "id": "post-041",
+   "type": "mainstream",
+   "source": "Channel 7 Veridia",
+   "published": "2026-11-11T12:13:00Z",
+   "day": 8.677
+  },
+  {
+   "id": "post-001",
+   "type": "mainstream",
+   "source": "Veridia National Broadcaster",
+   "published": "2026-11-11T16:32:00Z",
+   "day": 8.857
+  },
+  {
+   "id": "post-040",
+   "type": "mainstream",
+   "source": "Channel 7 Veridia",
+   "published": "2026-11-12T18:50:00Z",
+   "day": 9.953
+  },
+  {
+   "id": "post-037",
+   "type": "mainstream",
+   "source": "Channel 7 Veridia",
+   "published": "2026-11-13T16:09:00Z",
+   "day": 10.841
+  }
+ ],
+ "cites": [
+  {
+   "src": "post-041",
+   "dst": "post-026"
+  },
+  {
+   "src": "post-040",
+   "dst": "post-006"
+  },
+  {
+   "src": "post-039",
+   "dst": "post-035"
+  },
+  {
+   "src": "post-038",
+   "dst": "post-020"
+  },
+  {
+   "src": "post-037",
+   "dst": "post-017"
+  },
+  {
+   "src": "post-036",
+   "dst": "post-008"
+  },
+  {
+   "src": "post-035",
+   "dst": "post-014"
+  },
+  {
+   "src": "post-034",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-033",
+   "dst": "post-012"
+  },
+  {
+   "src": "post-032",
+   "dst": "post-021"
+  },
+  {
+   "src": "post-031",
+   "dst": "post-011"
+  },
+  {
+   "src": "post-030",
+   "dst": "post-004"
+  },
+  {
+   "src": "post-029",
+   "dst": "post-022"
+  },
+  {
+   "src": "post-028",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-027",
+   "dst": "post-014"
+  },
+  {
+   "src": "post-026",
+   "dst": "post-017"
+  },
+  {
+   "src": "post-025",
+   "dst": "post-018"
+  },
+  {
+   "src": "post-024",
+   "dst": "post-012"
+  },
+  {
+   "src": "post-023",
+   "dst": "post-007"
+  },
+  {
+   "src": "post-022",
+   "dst": "post-003"
+  },
+  {
+   "src": "post-021",
+   "dst": "post-004"
+  },
+  {
+   "src": "post-020",
+   "dst": "post-013"
+  },
+  {
+   "src": "post-019",
+   "dst": "post-011"
+  },
+  {
+   "src": "post-018",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-017",
+   "dst": "post-015"
+  },
+  {
+   "src": "post-016",
+   "dst": "post-009"
+  },
+  {
+   "src": "post-015",
+   "dst": "post-010"
+  },
+  {
+   "src": "post-014",
+   "dst": "post-003"
+  },
+  {
+   "src": "post-013",
+   "dst": "post-010"
+  },
+  {
+   "src": "post-012",
+   "dst": "post-004"
+  },
+  {
+   "src": "post-011",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-010",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-009",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-008",
+   "dst": "post-002"
+  },
+  {
+   "src": "post-007",
+   "dst": "post-004"
+  },
+  {
+   "src": "post-001",
+   "dst": "post-006"
+  },
+  {
+   "src": "post-006",
+   "dst": "post-005"
+  },
+  {
+   "src": "post-005",
+   "dst": "post-004"
+  },
+  {
+   "src": "post-004",
+   "dst": "post-003"
+  },
+  {
+   "src": "post-003",
+   "dst": "post-002"
+  }
+ ],
+ "chain": [
+  "post-002",
+  "post-003",
+  "post-004",
+  "post-005",
+  "post-006",
+  "post-001"
+ ]
+}

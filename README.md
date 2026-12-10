@@ -8,6 +8,9 @@ never received the fact-check. It runs on [Relate](https://relatedb.ai), an embe
 from the command line, from AI agents over MCP, and in the browser as WebAssembly. A live mode
 checks real news coverage of any claim and reads what that coverage actually cites.
 
+**Try it in your browser, nothing to install: [gary029.github.io/propagraph](https://gary029.github.io/propagraph/)**
+(Relate runs inside the page as WebAssembly.)
+
 ![Front page: a national headline traced 5 hops back to an anonymous blog](docs/trace.jpg)
 
 > The demo graph is **fictional**: the country Veridia, its outlets, influencers, accounts and claims are
@@ -140,6 +143,72 @@ python -m propagraph narratives | headlines | stats
 python -m propagraph cypher "MATCH (s:Source)-[:PUBLISHED]->(p:Post) RETURN s.type, count(p)"
 python -m propagraph trace post-001 --json           # any command, as JSON
 python -m propagraph build                           # regenerate the store from the seeded generator
+```
+
+## Works with the Neo4j ecosystem
+
+Propagraph's stores are plain Relate stores, so Neo4j's own tools work on them through the
+[`relate` CLI](https://relatedb.ai/docs/get-started/install):
+
+**Bolt and HTTP for Neo4j drivers and tools**
+
+```bash
+python -m propagraph serve            # relate serve --database propagraph.rl --read-only --bolt 7687 --http 7474
+```
+
+```python
+from neo4j import GraphDatabase      # the official Neo4j driver, unchanged
+with GraphDatabase.driver("bolt://127.0.0.1:7687", auth=None) as drv:
+    recs, _, _ = drv.execute_query(
+        "MATCH p = (s:Post {id: 'post-001'})-[:CITES]->{0,20}(r:Post) WHERE NOT (r)-[:CITES]->() "
+        "MATCH (src:Source)-[:PUBLISHED]->(r) RETURN length(p) AS hops, src.name AS origin")
+    print(recs)   # [<Record hops=5 origin='TruthDrop (anonymous blog)'>]
+```
+
+To explore it in **Neo4j Browser**, run `relate serve --database propagraph.rl --read-only --bolt 7687 --auth neo4j:<a password you choose>`,
+open [browser.neo4j.io](https://browser.neo4j.io), and connect to `bolt://localhost:7687` with that user and password.
+
+**Relate's own MCP server** is registered next to Propagraph's in [`.mcp.json`](.mcp.json)
+(`relate serve --mcp stdio --read-only`, tools `read_cypher` and `get_schema`), so an agent gets generic graph access
+and the 11 domain tools side by side.
+
+**A shared team graph on Neo4j Aura**: the investigation desk's findings, with the evidence they cite, push to Aura;
+any desk pulls a slice back into a local file.
+
+```bash
+cp neo4j.env.example neo4j.env        # fill in your Aura instance
+python -m propagraph aura push --dry-run
+python -m propagraph aura push
+python -m propagraph aura pull --kind origin     # into aura-mirror.rl
+```
+
+Every label merges on a Relate uniqueness constraint, so pushing twice lands the same graph
+([dry-run plan](docs/aura-push-dry-run.txt): 257 rows across 11 entity types).
+
+**neo4j-viz**: `python -m propagraph viz` renders the laundering chain and the coordinated ring as Neo4j's interactive
+graph view ([docs/viz-trace.html](docs/viz-trace.html), [docs/viz-ring.html](docs/viz-ring.html)) straight from a
+Relate cursor via `relate.viz.to_visualization_graph`. Install the extras with `pip install -r requirements-neo4j.txt`.
+
+## The desk as a context graph
+
+The investigation desk keeps more than answers. Every finding records **who** filed it, **what evidence path** it
+cites, and **how many analysts confirmed it**: decision traces stored as graph data
+(`(:Analyst)-[:FILED]->(:Finding)-[:CITES_EVIDENCE]->(:Post|:Narrative|:Community|:Cluster)`). The next agent
+reads the reasoning, not just the result, which is the "connected context" this hackathon is about.
+
+## The chain, rendered
+
+![The fluoride narrative as a model table, rendered in Blender from propagraph.rl](docs/chain-render.png)
+
+Every post of the fluoride narrative as a printed sheet, placed by day (left to right) and source type (front to
+back). The paper stock tells the type, as tinted newsprint does: grey anonymous, kraft fringe, lilac influencer,
+blue mainstream, the origin on red stock. Grey threads are citations; the red thread is the laundering chain.
+The scene is generated from the graph, not drawn: [`render/export_scene.py`](render/export_scene.py) queries
+`propagraph.rl` and [`render/chain_scene.py`](render/chain_scene.py) builds it in Blender:
+
+```bash
+python render/export_scene.py
+blender -b --python render/chain_scene.py -- docs/chain-render.png 2400 1350
 ```
 
 ## Has it been fact-checked before?
@@ -354,6 +423,8 @@ the AI tests with the model cached.
 | [`factchecks.rl`](factchecks.rl) | 12,019 real fact-checks with full-text and vector indexes (CC BY-NC 4.0, Data Commons) |
 | [`desk/`](desk/) | The investigation desk store (directory mode) with the desk's committed findings |
 | [`docs/benchmark.md`](docs/benchmark.md) | Scale benchmark results |
+| [`render/`](render/) | The Blender scene, generated from the graph |
+| [`propagraph/neo4j_bridge.py`](propagraph/neo4j_bridge.py) | `serve`, Aura `push` / `pull` through the relate CLI |
 | [`live/`](live/) | Saved live checks: one `.rl` store per claim, plus the GDELT response, saved links and on-topic decisions |
 | [`data/semantic_vectors.json`](data/semantic_vectors.json) | Cached AI vectors for the demo posts, so builds need no model |
 | [`propagraph/generate.py`](propagraph/generate.py) | Seeded generator for the fictional Veridia dataset (seed 42, fully reproducible) |

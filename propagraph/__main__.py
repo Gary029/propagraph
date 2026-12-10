@@ -266,6 +266,14 @@ def main(argv=None):
     p.add_argument("--build", metavar="FEED_JSON", help="path to a downloaded data.json")
     p.add_argument("--download", action="store_true", help="download the feed first (about 200 MB)")
     p.add_argument("--since", default="2025-01-01")
+    p = sub.add_parser("serve", help="serve propagraph.rl over Bolt + HTTP for Neo4j drivers and tools (relate CLI)")
+    p.add_argument("--bolt", type=int, default=7687)
+    p.add_argument("--http", type=int, default=7474)
+    p = sub.add_parser("aura", help="push desk findings to Neo4j Aura, or pull a slice back (relate CLI)")
+    p.add_argument("action", choices=["push", "pull"])
+    p.add_argument("--dry-run", action="store_true", help="push: print the plan only")
+    p.add_argument("--kind", default="origin", help="pull: which findings to pull back")
+    sub.add_parser("viz", help="export Neo4j-style visualisations (neo4j-viz) to docs/")
     p = sub.add_parser("bench", help="scale benchmark: N copies of the demo world, every query timed")
     p.add_argument("--copies", type=int, nargs="+", default=[1, 10, 50])
     p.add_argument("--write", action="store_true", help="write docs/benchmark.md")
@@ -312,6 +320,17 @@ def main(argv=None):
         if not feed:
             sys.exit("Give --build path/to/data.json or --download.")
         print(json.dumps(fc.build_library(feed, since=a.since), indent=2))
+        return
+    if a.cmd == "serve":
+        from .neo4j_bridge import serve
+        sys.exit(serve(a.bolt, a.http))
+    if a.cmd == "aura":
+        from . import neo4j_bridge as nb
+        sys.exit(nb.push(dry_run=a.dry_run) if a.action == "push" else nb.pull(kind=a.kind))
+    if a.cmd == "viz":
+        from .viz import export
+        for path in export():
+            print(path)
         return
     if a.cmd == "bench":
         from . import bench

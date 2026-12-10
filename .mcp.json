@@ -3,6 +3,10 @@
     "propagraph": {
       "command": "python",
       "args": ["-m", "propagraph.mcp_server"]
+    },
+    "relate": {
+      "command": "relate",
+      "args": ["serve", "--mcp", "stdio", "--database", "propagraph.rl", "--read-only"]
     }
   }
 }

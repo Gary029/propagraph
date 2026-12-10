@@ -137,6 +137,13 @@ td { border-bottom: 1px dotted var(--faint); padding: 8px 10px 8px 0; vertical-a
 .letter label.check-line { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; font: 600 14px/1.4 var(--label); letter-spacing: 0; text-transform: none; }
 .check-line .hint { font-weight: 400; color: var(--grey); }
 
+/* Lead plate: the Blender render of the narrative, cropped like a front-page photograph */
+.lead-plate { margin: 4px 0 20px; }
+.lead-plate img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; object-position: 50% 78%;
+  border-top: 3px solid var(--rule); border-bottom: 1px solid var(--rule); filter: saturate(.92) contrast(1.03); }
+.lead-plate figcaption { font: 13px/1.5 var(--body); color: var(--ink-soft); margin: 8px 0 0; max-width: 72ch; }
+.lead-plate figcaption b { font-family: var(--label); font-size: 12px; letter-spacing: .4px; }
+
 /* Live desk */
 select.narrow { flex: 0 1 160px; }
 .box.warn { margin: 0 4px 16px; }

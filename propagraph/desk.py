@@ -29,9 +29,9 @@ from .store import ROOT, build_store
 
 DESK = ROOT / "desk"
 
-DESK_SCHEMA = [
-    "CREATE INDEX finding_key IF NOT EXISTS FOR (f:Finding) ON (f.key)",
-    "CREATE INDEX analyst_name IF NOT EXISTS FOR (a:Analyst) ON (a.name)",
+DESK_SCHEMA = [  # uniqueness constraints double as merge keys for `relate push` to Neo4j/Aura
+    "CREATE CONSTRAINT finding_key IF NOT EXISTS FOR (f:Finding) REQUIRE f.key IS UNIQUE",
+    "CREATE CONSTRAINT analyst_name IF NOT EXISTS FOR (a:Analyst) REQUIRE a.name IS UNIQUE",
 ]
 
 CHECK_EVIDENCE = "UNWIND $ids AS id OPTIONAL MATCH (x {id: id}) RETURN id, x IS NOT NULL AS found"
