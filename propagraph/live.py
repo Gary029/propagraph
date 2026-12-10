@@ -25,6 +25,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import semantic
 from .embed import DIM, embed, tokens
 from .store import connect
 
@@ -55,12 +56,27 @@ LIVE_LOADS = {
                "MERGE (c:Country {name: r.country}) MERGE (s)-[:IN_COUNTRY]->(c)",
     "posts": f"UNWIND $rows AS r MATCH (s:Source {{id: r.domain}}), (n:Narrative) "
              f"CREATE (p:Post {{id: r.id, title: r.title, url: r.url, published: datetime(r.published), "
-             f"language: r.language, embedding: vector(r.embedding, {DIM}, FLOAT32)}}) "
+             f"language: r.language, matched_by: r.matched_by, relevance: r.relevance, "
+             f"embedding: vector(r.embedding, {DIM}, FLOAT32)}}) "
              f"CREATE (s)-[:PUBLISHED]->(p) CREATE (p)-[:EXPRESSES]->(n)",
     "factchecks": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) "
                   "CREATE (f:FactCheck {id: r.id, title: r.title, url: r.url, published: datetime(r.published), "
                   "language: r.language}) CREATE (s)-[:PUBLISHED]->(f) CREATE (f)-[:DEBUNKS]->(n)",
     "checked": "UNWIND $ids AS id MATCH (p:Post {id: id}) SET p.links_checked = true",
+    "semantic": f"UNWIND $rows AS r MATCH (p:Post {{id: r.id}}) "
+                f"SET p.semantic = vector(r.semantic, {semantic.SEM_DIM}, FLOAT32)",
+    "same_story": """
+MATCH (p:Post), (q:Post)
+WHERE p.semantic IS NOT NULL AND q.semantic IS NOT NULL AND p.language <> q.language
+  AND q.published < p.published AND q.published >= p.published - duration({hours: 72})
+WITH p, q, vector.similarity.cosine(p.semantic, q.semantic) AS sim
+WHERE sim >= $threshold
+WITH p, q, sim ORDER BY sim DESC
+WITH p, collect(q)[0] AS q, max(sim) AS sim
+CREATE (p)-[:LIKELY_SAME_STORY {similarity: round(sim, 3)}]->(q)
+""".strip(),
+    "same_story_rows": "UNWIND $rows AS r MATCH (a:Post {id: r.from}), (b:Post {id: r.to}) "
+                       "CREATE (a)-[:LIKELY_SAME_STORY {similarity: r.similarity}]->(b)",
     "cites": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) MATCH (b) WHERE (b:Post OR b:FactCheck) AND b.id = r.to "
              "CREATE (a)-[:CITES {observed: true}]->(b)",
     "links_to": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) "
@@ -83,9 +99,9 @@ LIVE_CYPHER = {
     "live_summary": """
 MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(s:Source)-[:IN_COUNTRY]->(c:Country)
 WITH n, count(DISTINCT p) AS articles, count(DISTINCT s) AS outlets, count(DISTINCT c) AS countries,
-     min(p.published) AS first_seen, max(p.published) AS last_seen
+     count(DISTINCT p.language) AS languages, min(p.published) AS first_seen, max(p.published) AS last_seen
 OPTIONAL MATCH (f:FactCheck)-[:DEBUNKS]->(n)
-RETURN n.summary AS claim, articles, outlets, countries, toString(first_seen) AS first_seen,
+RETURN n.summary AS claim, articles, outlets, countries, languages, toString(first_seen) AS first_seen,
        toString(last_seen) AS last_seen, count(f) AS fact_checks
 """.strip(),
     "live_first_seen": """
@@ -146,6 +162,22 @@ ORDER BY articles DESC LIMIT 5
 MATCH (p:Post)
 RETURN count(p) AS articles, sum(CASE WHEN p.links_checked THEN 1 ELSE 0 END) AS pages_read,
        sum(CASE WHEN (p)-[:LINKS_TO|CITES]->() THEN 1 ELSE 0 END) AS with_outbound_links
+""".strip(),
+    "live_languages": """
+MATCH (s:Source)-[:PUBLISHED]->(p:Post)
+OPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)
+WITH p.language AS language, count(DISTINCT p) AS articles, min(p.published) AS first_seen,
+     collect(DISTINCT c.name) AS countries,
+     sum(CASE WHEN p.matched_by = 'ai' THEN 1 ELSE 0 END) AS matched_by_ai
+RETURN language, articles, toString(first_seen) AS first_seen, countries[0..4] AS countries, matched_by_ai
+ORDER BY first_seen
+""".strip(),
+    "live_same_story": """
+MATCH (a:Post)-[r:LIKELY_SAME_STORY]->(b:Post)
+MATCH (sa:Source)-[:PUBLISHED]->(a), (sb:Source)-[:PUBLISHED]->(b)
+RETURN a.language AS language, sa.name AS outlet, a.title AS title, toString(a.published) AS published,
+       b.language AS earlier_language, sb.name AS earlier_outlet, b.title AS earlier_title, r.similarity AS similarity
+ORDER BY similarity DESC LIMIT 10
 """.strip(),
     "live_daily": """
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
@@ -301,14 +333,27 @@ def on_topic(title: str, words: set) -> bool:
     return sum(1 for w in words if w[:5] in stems) >= min(2, len(words))
 
 
+def search_words(claim: str) -> list:
+    """Whole key words for GDELT (not the trimmed stems used for matching)."""
+    from .embed import _STOP
+    plain = re.sub(r"[a-z0-9]+:\S+", " ", claim.lower())
+    out = sorted({w for w in re.findall(r"[a-z0-9]+", plain) if w not in _STOP and len(w) > 2}, key=lambda w: (-len(w), w))
+    return out[:3]
+
+
 def gdelt_query(claim: str, lang: str | None = None) -> str:
-    """Longest key word must appear twice, the rest at least once; the headline filter does the rest."""
-    words = sorted(claim_words(claim), key=lambda w: (-len(w), w))[:3]
+    """Longest key word must appear twice, the rest at least once; the on-topic filter does the rest."""
+    words = search_words(claim)
+    if not lang:
+        # Global: plain words. GDELT matches them in its English translations of 65 languages;
+        # repeat2: only matches original-language text, which would drop most foreign coverage.
+        return " ".join(words) or claim
     q = " ".join([f'repeat2:"{words[0]}"'] + words[1:]) if words else claim
     return q + (f" sourcelang:{lang}" if lang else "")
 
 
-def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set | None = None) -> dict:
+def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set | None = None,
+          ai_scores: dict | None = None, ai_cut: float = 0.5, match_info: dict | None = None) -> dict:
     """Keep articles about the claim: decided from the article's paragraph text when the page could be
     read (pages), else from its headline. `allow` replays a saved decision (a set of URLs)."""
     posts, fcs, sources, seen = [], [], {}, set()
@@ -316,12 +361,19 @@ def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set
     for i, a in enumerate(articles):
         if not a.get("url") or a["url"] in seen:
             continue
+        by, score = "words", None
         if allow is not None:
             if a["url"] not in allow:
                 continue
+            by, score = (match_info or {}).get(a["url"], ("words", None))
         elif words:
             page = (pages or {}).get(a["url"])
-            if not on_topic((a.get("title") or "") + " " + (page["text"] if page else ""), words):
+            score = (ai_scores or {}).get(a["url"])
+            if on_topic((a.get("title") or "") + " " + (page["text"] if page else ""), words):
+                by = "words"
+            elif score is not None and score >= ai_cut:
+                by = "ai"          # about the claim in another language or other words
+            else:
                 continue
         seen.add(a["url"])
         fc = is_factcheck(a)
@@ -330,7 +382,7 @@ def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set
                                  "country": a.get("sourcecountry") or "Unknown"})
         row = {"id": f"art-{i + 1:03d}", "title": (a.get("title") or "").strip(), "url": a["url"],
                "published": gdelt_time(a["seendate"]), "language": a.get("language") or "Unknown",
-               "domain": dom}
+               "domain": dom, "matched_by": by, "relevance": None if score is None else round(float(score), 3)}
         if fc:
             fcs.append(row)
         else:
@@ -339,28 +391,51 @@ def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set
     return {"sources": list(sources.values()), "posts": posts, "factchecks": fcs}
 
 
+AI_CUT = 0.55         # raw cosine, claim vs headline + opening text; 0.50 let in general vaccine news
+SAME_STORY = 0.9      # Relate's 0-1 scale: same story told in two languages
+
+
+def ai_relevance(query: str, raw: list, pages: dict) -> tuple[dict, dict]:
+    """Multilingual relevance of every article to the claim, and each article's vector."""
+    seen, urls, texts = set(), [], []
+    for a in raw:
+        u = a.get("url")
+        if u and u not in seen:
+            seen.add(u)
+            urls.append(u)
+            texts.append(((a.get("title") or "") + ". " + (pages.get(u, {}).get("text") or "")[:600]).strip())
+    if not urls:
+        return {}, {}
+    vecs = semantic.embed_many([query] + texts)
+    q = vecs[0]
+    scores = {u: sum(x * y for x, y in zip(q, v)) for u, v in zip(urls, vecs[1:])}
+    return scores, dict(zip(urls, vecs[1:]))
+
+
 def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, articles: list | None = None,
-               lang: str | None = None, read_pages: bool = True, links: dict | None = None) -> Path:
+               lang: str | None = None, read_pages: bool = True, links: dict | None = None,
+               use_ai: bool | None = None) -> Path:
+    """Fetch (or take) articles, keep those about the claim in any language, read their links, store it all.
+    use_ai: None = use the multilingual model when installed."""
     LIVE_DIR.mkdir(exist_ok=True)
     slug = slugify(query + (" " + lang if lang else ""))
     raw = articles if articles is not None else fetch_gdelt(gdelt_query(query, lang), timespan)
-    if links is not None:          # links given (tests, replays): no page reads, headline decides
+    if links is not None:          # links given (tests, replays): no page reads
         pages = {u: {"links": l, "text": ""} for u, l in links.items() if l is not None}
     elif read_pages:
         pages = {u: v for u, v in fetch_pages(sorted({a["url"] for a in raw if a.get("url")})[:250]).items() if v}
     else:
         pages = {}
-    data = shape(raw, query, pages)
+    if use_ai is None:
+        use_ai = semantic.available()
+    scores, vectors = ai_relevance(query, raw, pages) if use_ai else ({}, {})
+    data = shape(raw, query, pages, ai_scores=scores, ai_cut=AI_CUT)
     if not data["posts"]:
         raise ValueError(f"GDELT returned {len(raw)} articles, but none is about the claim (checked "
-                         f"{len(pages)} article pages and every headline). Try other key words or a longer timespan.")
+                         f"{len(pages)} article pages{' with the multilingual model' if use_ai else ''}). "
+                         f"Try other key words or a longer timespan.")
     links = {u: v["links"] for u, v in pages.items()}
     derived = link_rows(data, links)
-    kept = [p["url"] for p in data["posts"] + data["factchecks"]]
-    (LIVE_DIR / f"{slug}.json").write_text(json.dumps(
-        {"claim": query, "lang": lang, "timespan": timespan, "fetched": time.strftime("%Y-%m-%dT%H:%M:%S"),
-         "pages_read": len(pages), "on_topic": kept, "articles": raw, "derived": derived},
-        ensure_ascii=False, indent=1), encoding="utf-8")
     path = LIVE_DIR / f"{slug}.rl"
     if path.exists():
         path.unlink()
@@ -378,9 +453,22 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, art
         db.execute(LIVE_LOADS["cites"], {"rows": derived["cites"]}).consume()
         db.execute(LIVE_LOADS["links_to"], {"rows": derived["links_to"]}).consume()
         db.execute(LIVE_LOADS["echoes"], {"threshold": threshold}).consume()
+        if vectors:
+            db.execute(LIVE_LOADS["semantic"], {"rows": [{"id": p["id"], "semantic": vectors[p["url"]]}
+                                                         for p in data["posts"]]}).consume()
+            db.execute(LIVE_LOADS["same_story"], {"threshold": SAME_STORY}).consume()
         db.commit()
+        derived["same_story"] = db.execute(
+            "MATCH (a:Post)-[r:LIKELY_SAME_STORY]->(b:Post) RETURN a.id AS from, b.id AS to, "
+            "r.similarity AS similarity").data()
     finally:
         db.close()
+    kept = data["posts"] + data["factchecks"]
+    (LIVE_DIR / f"{slug}.json").write_text(json.dumps(
+        {"claim": query, "lang": lang, "timespan": timespan, "fetched": time.strftime("%Y-%m-%dT%H:%M:%S"),
+         "pages_read": len(pages), "multilingual_model": bool(use_ai), "on_topic": [r["url"] for r in kept],
+         "match_info": {r["url"]: [r.get("matched_by", "words"), r.get("relevance")] for r in kept},
+         "articles": raw, "derived": derived}, ensure_ascii=False, indent=1), encoding="utf-8")
     return path
 
 
@@ -395,7 +483,9 @@ def report(path: Path) -> dict:
                "cited_sources": db.execute(LIVE_CYPHER["live_cited_sources"]).data(),
                "citations": db.execute(LIVE_CYPHER["live_citations"]).data(),
                "link_coverage": db.execute(LIVE_CYPHER["live_link_coverage"]).data()[0],
-               "syndication": db.execute(LIVE_CYPHER["live_syndication"]).data()}
+               "syndication": db.execute(LIVE_CYPHER["live_syndication"]).data(),
+               "languages": db.execute(LIVE_CYPHER["live_languages"]).data(),
+               "same_story": db.execute(LIVE_CYPHER["live_same_story"]).data()}
     finally:
         db.close()
     out["summary"] = out["summary"][0] if out["summary"] else None

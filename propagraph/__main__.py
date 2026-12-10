@@ -129,7 +129,7 @@ def show_live(res):
     first = s["first_seen"][:16].replace("T", " ")
     print()
     print(bold(f"Live desk: \"{s['claim']}\" in {s['articles']} articles from {s['outlets']} outlets in "
-               f"{s['countries']} countries, first seen {first}. Fact-checks found: {s['fact_checks']}."))
+               f"{s['countries']} countries and {s.get('languages', 1)} languages, first seen {first}. Fact-checks found: {s['fact_checks']}."))
     print()
     print(dim("  First seen (GDELT's first sighting of each article):"))
     for r in res["first_seen"][:6]:
@@ -158,6 +158,17 @@ def show_live(res):
             print(dim(f"    cites: {', '.join(r['fingerprint'][:6])}"))
         for c in res.get("citations", [])[:5]:
             print(f"  {c['from_outlet']} cites {c['to_outlet']}" + (col("  (fact-check)", "32") if c["to_factcheck"] else ""))
+    if res.get("languages"):
+        print()
+        print(dim("  How it spread across languages (first sighting per language; 'ai' = matched by the multilingual model):"))
+        for r in res["languages"]:
+            print(f"  {r['first_seen'][:10]}  {r['language']:<14} {r['articles']:>3} articles  "
+                  f"{dim(str(r['matched_by_ai']) + ' by ai')}  {dim(', '.join(c for c in r['countries'] if c))}")
+    for r in res.get("same_story", [])[:5]:
+        print()
+        print(f"  {bold('Same story, two languages')} ({r['similarity']}): {r['earlier_language']} -> {r['language']}")
+        print(dim(f"    {r['earlier_outlet']}: {r['earlier_title'][:80]}"))
+        print(dim(f"    {r['outlet']}: {r['title'][:80]}"))
     print()
     print(dim("  Countries where the claim ran, and whether a fact-check was published there:"))
     for r in res["gaps"]:

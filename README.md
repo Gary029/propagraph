@@ -127,7 +127,7 @@ python -m propagraph influence                       # outlets the chains depend
 python -m propagraph match "Foreign governments secretly designed the fluoride rules to make our kids weaker"
 python -m propagraph desk                            # five analyst agents investigate at once
 python -m propagraph findings                        # what the desk filed
-python -m propagraph live "vaccine autism" --lang english --saved   # replay the saved real-news check
+python -m propagraph live "vaccine autism" --saved  # replay the saved real-news check (all languages)
 python -m propagraph narratives | headlines | stats
 python -m propagraph cypher "MATCH (s:Source)-[:PUBLISHED]->(p:Post) RETURN s.type, count(p)"
 python -m propagraph trace post-001 --json           # any command, as JSON
@@ -203,23 +203,30 @@ is lost (`tests/test_desk.py` runs four at once).
 ## Live mode: real news coverage
 
 ```bash
-python -m propagraph live "vaccine autism" --lang english
+python -m propagraph live "vaccines cause autism"                  # all languages (default)
+python -m propagraph live "vaksin menyebabkan autisme" --lang indonesian
 ```
 
-1. Ask [GDELT](https://www.gdeltproject.org/), a free global news index, for articles that mention the claim.
-2. **Read each article page** (up to 250). An article is kept if its paragraph text is about the claim; the
-   headline decides only when a page cannot be read. Only links and this yes/no are saved, never article text.
+1. Ask [GDELT](https://www.gdeltproject.org/), a free index of news in 65 languages, for articles about the claim.
+   With no `--lang`, the search runs on GDELT's English translations of every language, so coverage anywhere
+   in the world can come back.
+2. **Read each article page** (up to 250) and keep the articles that are about the claim: either the article's
+   own text contains the claim's key words, or the **multilingual model** rates its headline and opening text
+   as about the claim (any language). Each kept article records which test it passed. Only links and these
+   decisions are saved, never article text.
 3. Load the kept articles into `live/<claim>.rl` with the links found **inside their paragraphs**:
    `CITES {observed: true}` when an article links to another article in the set, `LINKS_TO` when it links to
    another outlet.
-4. Report: first sightings, the outlets the coverage cites, **citation fingerprints** (many articles citing
-   exactly the same sources are one story republished), near-duplicate headlines, and the countries where
-   no fact-check was found.
+4. Report: first sightings, how the claim spread **across languages**, `LIKELY_SAME_STORY` links (articles in
+   two languages that tell the same story within 72 hours, by the multilingual model), the outlets the coverage
+   cites, **citation fingerprints** (many articles citing exactly the same sources are one story republished),
+   near-duplicate headlines, and the countries where no fact-check was found.
 
-The committed sample (`live/vaccine-autism-english.rl`, 4 weeks of English coverage) shows why this matters:
-GDELT returned 89 articles, 75 were about the claim, and **47 of them were one syndicated story**, a Gallup
-poll piece that 47 local station sites republished with identical citations. Read as headlines, that looks like
-47 independent reports.
+The committed sample (`live/vaccine-autism.rl`, 4 weeks, all languages) shows why reading the articles matters:
+GDELT returned 92 articles; 78 were about the claim, in English and Italian, from 3 countries; and **47 of them
+were one syndicated story**, a Gallup poll piece that 47 local station sites republished with identical
+citations. Read as headlines, that looks like 47 independent reports. (This claim was mostly US news that
+month; the Italian article was about the scientific fraud behind it.)
 
 What live mode cannot do: GDELT throttles requests heavily (a check can take minutes), sites that block readers
 fall back to their headline, and `LIKELY_ECHOES` (near-duplicate headlines, wording 0.8+ on the 0-1 scale within

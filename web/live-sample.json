@@ -1,9 +1,10 @@
 {
  "claim": "vaccine autism",
- "lang": "english",
+ "lang": null,
  "timespan": "4weeks",
- "fetched": "2026-12-10T14:28:02",
- "pages_read": 78,
+ "fetched": "2026-12-10T15:24:55",
+ "pages_read": 83,
+ "multilingual_model": true,
  "on_topic": [
   "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/",
   "https://littleapplepost.com/posts/b5d1e82d-0f42-4615-b8a1-3d949953a5ac",
@@ -13,8 +14,10 @@
   "https://www.capitalgazette.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "http://www.stardem.com/ap/nation/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_d5d60ac8-3b02-5da0-968a-561b7dfb4587.html",
+  "https://www.gjsentinel.com/opinion/columns/an-open-message-to-grand-valley-moms-and-dads/article_a58a6f51-04f0-49b8-960d-91c590895670.html",
   "https://www.chicagotribune.com/2026/11/24/cdc-director-investigation/",
   "https://www.yahoo.com/news/politics/articles/cdc-director-erica-schwartz-defends-201114854.html",
+  "https://www.union-bulletin.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_27c14648-84f6-5d3f-b532-d02a4fd4676e.html",
   "https://www.wvtm13.com/article/cdc-director-erica-schwartz-investigation-measles/74523765",
   "https://www.koat.com/article/cdc-director-erica-schwartz-investigation-measles/74523765",
   "https://www.wxii12.com/article/cdc-director-erica-schwartz-investigation-measles/74523765",
@@ -75,13 +78,338 @@
   "https://fox17.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds",
   "https://news4sanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds",
   "https://www.whec.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/",
+  "https://www.focus.it/scienza/scienze/dati-truccati-embrioni-modificati-e-finte-analisi-5-clamorose-frodi-scientifiche",
   "https://www.rentonreporter.com/2026/12/01/born-before-1968-you-may-need-a-new-dose-of-the-measles-vaccine/",
   "https://www.kcra.com/article/measles-risk-born-1989-health/74567472",
   "https://www.koco.com/article/measles-risk-born-1989-health/74567472",
   "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/",
   "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination"
  ],
+ "match_info": {
+  "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/": [
+   "words",
+   0.3
+  ],
+  "https://littleapplepost.com/posts/b5d1e82d-0f42-4615-b8a1-3d949953a5ac": [
+   "words",
+   0.154
+  ],
+  "https://www.wfyi.org/health/2026-11-17/us-has-lost-measles-elimination-status-global-health-authorities-say": [
+   "words",
+   0.214
+  ],
+  "https://www.cidrap.umn.edu/childhood-vaccines/return-endemic-measles-likely-harbinger-future-crises": [
+   "words",
+   0.285
+  ],
+  "https://www.naturalnews.com/2026-11-23-florida-medicaid-data-study-health-correlates-vaccination.html": [
+   "words",
+   0.277
+  ],
+  "https://www.capitalgazette.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
+   "words",
+   0.119
+  ],
+  "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
+   "words",
+   0.132
+  ],
+  "http://www.stardem.com/ap/nation/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_d5d60ac8-3b02-5da0-968a-561b7dfb4587.html": [
+   "words",
+   0.149
+  ],
+  "https://www.gjsentinel.com/opinion/columns/an-open-message-to-grand-valley-moms-and-dads/article_a58a6f51-04f0-49b8-960d-91c590895670.html": [
+   "words",
+   0.286
+  ],
+  "https://www.chicagotribune.com/2026/11/24/cdc-director-investigation/": [
+   "words",
+   0.094
+  ],
+  "https://www.yahoo.com/news/politics/articles/cdc-director-erica-schwartz-defends-201114854.html": [
+   "words",
+   0.132
+  ],
+  "https://www.union-bulletin.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_27c14648-84f6-5d3f-b532-d02a4fd4676e.html": [
+   "words",
+   0.149
+  ],
+  "https://www.wvtm13.com/article/cdc-director-erica-schwartz-investigation-measles/74523765": [
+   "words",
+   0.135
+  ],
+  "https://www.koat.com/article/cdc-director-erica-schwartz-investigation-measles/74523765": [
+   "words",
+   0.135
+  ],
+  "https://www.wxii12.com/article/cdc-director-erica-schwartz-investigation-measles/74523765": [
+   "words",
+   0.135
+  ],
+  "https://www.republicanherald.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
+   "words",
+   0.142
+  ],
+  "https://www.newsday.com/news/nation/cdc-director-erica-schwartz-a30759": [
+   "words",
+   0.153
+  ],
+  "https://www.wbaltv.com/article/cdc-director-erica-schwartz-investigation-measles/74523765": [
+   "words",
+   0.135
+  ],
+  "https://lasvegassun.com/news/2026/nov/24/cdc-director-draws-doubts-from-employees-and-ire-f/": [
+   "words",
+   0.15
+  ],
+  "https://www.news4jax.com/health/2026/11/24/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
+   "words",
+   0.152
+  ],
+  "https://abcnews4.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://foxbaltimore.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://cnycentral.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://wlos.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://fox42kptm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.411
+  ],
+  "https://newschannel9.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://kpic.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://www.timesargus.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_a9f7feb6-e882-5712-9e08-87f6116df7bf.html": [
+   "words",
+   0.087
+  ],
+  "https://fox11online.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://nbc24.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://www.ksat.com/health/2026/11/24/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
+   "words",
+   0.152
+  ],
+  "https://wjla.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://wgme.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://cbs6albany.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://siouxlandnews.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://wtov9.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://nebraska.tv/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://www.wdio.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
+   "words",
+   0.165
+  ],
+  "https://mynews4.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://wcti12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://ktul.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://nbc16.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://cbs2iowa.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://wgxa.tv/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.408
+  ],
+  "https://midmichigannow.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://katv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://wjactv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://turnto10.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://foxrochester.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://news3lv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.408
+  ],
+  "https://foxsanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://weartv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://nbcmontana.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://ktxs.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://fox23maine.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://kval.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://katu.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.403
+  ],
+  "https://twitchy.com/justmindy/2026/11/24/vaccine-schedule-vip-n2434737": [
+   "words",
+   0.694
+  ],
+  "https://upnorthlive.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://abc7amarillo.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://foxreno.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.404
+  ],
+  "https://abc6onyourside.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://kfdm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.399
+  ],
+  "https://13wham.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.423
+  ],
+  "https://myfox28columbus.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://kfoxtv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://bakersfieldnow.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.407
+  ],
+  "https://cbs12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.409
+  ],
+  "https://wwmt.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.406
+  ],
+  "https://fox17.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.41
+  ],
+  "https://news4sanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
+   "words",
+   0.405
+  ],
+  "https://www.whec.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
+   "words",
+   0.165
+  ],
+  "https://www.focus.it/scienza/scienze/dati-truccati-embrioni-modificati-e-finte-analisi-5-clamorose-frodi-scientifiche": [
+   "words",
+   0.096
+  ],
+  "https://www.rentonreporter.com/2026/12/01/born-before-1968-you-may-need-a-new-dose-of-the-measles-vaccine/": [
+   "words",
+   0.416
+  ],
+  "https://www.kcra.com/article/measles-risk-born-1989-health/74567472": [
+   "words",
+   0.427
+  ],
+  "https://www.koco.com/article/measles-risk-born-1989-health/74567472": [
+   "words",
+   0.427
+  ],
+  "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/": [
+   "words",
+   0.32
+  ],
+  "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination": [
+   "words",
+   0.411
+  ]
+ },
  "articles": [
+  {
+   "url": "https://www.koreatimes.com/article/11631519",
+   "url_mobile": "https://m.koreatimes.com/article/11631519",
+   "title": "정부가 백신 안믿더니 … 美 , 26년만에 홍역 청정국 지위 상실",
+   "seendate": "20261114T200000Z",
+   "socialimage": "https://wimg.koreatimes.com/news/cms/2026/11/14/news-p.v1.20261114.49d82bc0b61d41b8af4e1a2361157446_R.jpg",
+   "domain": "koreatimes.com",
+   "language": "Korean",
+   "sourcecountry": "South Korea"
+  },
   {
    "url": "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/",
    "url_mobile": "",
@@ -923,6 +1251,26 @@
    "sourcecountry": "United States"
   },
   {
+   "url": "https://www.focus.it/scienza/scienze/dati-truccati-embrioni-modificati-e-finte-analisi-5-clamorose-frodi-scientifiche",
+   "url_mobile": "",
+   "title": "Dati truccati e finte analisi : 5 clamorose frodi scientifiche",
+   "seendate": "20261128T164500Z",
+   "socialimage": "https://www.focus.it/images/2026/11/27/frodi-scientifiche_1200x675.jpg",
+   "domain": "focus.it",
+   "language": "Italian",
+   "sourcecountry": "Italy"
+  },
+  {
+   "url": "https://www.bbc.com/russian/articles/c85y1xx7xx05o",
+   "url_mobile": "https://www.bbc.com/russian/articles/c85y1xx7xx05o.amp",
+   "title": "Откуда мы знаем , что вакцины безопасны ? Так проходят их испытания",
+   "seendate": "20261128T223000Z",
+   "socialimage": "https://ichef.bbci.co.uk/news/1200/branded_russian/34df/live/e4f10aa0-e4e2-11f1-99b6-a35a62fa4264.jpg",
+   "domain": "bbc.com",
+   "language": "Russian",
+   "sourcecountry": "United Kingdom"
+  },
+  {
    "url": "https://www.rentonreporter.com/2026/12/01/born-before-1968-you-may-need-a-new-dose-of-the-measles-vaccine/",
    "url_mobile": "",
    "title": "Born before 1968 ? You may need a new dose of the measles vaccine",
@@ -975,29 +1323,30 @@
  ],
  "derived": {
   "checked": [
-   "art-001",
    "art-002",
    "art-003",
    "art-004",
-   "art-006",
+   "art-005",
    "art-007",
-   "art-009",
-   "art-011",
+   "art-008",
+   "art-010",
+   "art-012",
    "art-013",
-   "art-016",
-   "art-019",
+   "art-014",
+   "art-017",
+   "art-018",
    "art-020",
    "art-021",
    "art-022",
-   "art-024",
+   "art-023",
    "art-025",
    "art-026",
-   "art-028",
-   "art-030",
+   "art-027",
+   "art-029",
    "art-031",
    "art-032",
    "art-033",
-   "art-035",
+   "art-034",
    "art-036",
    "art-037",
    "art-038",
@@ -1005,7 +1354,7 @@
    "art-040",
    "art-041",
    "art-042",
-   "art-044",
+   "art-043",
    "art-045",
    "art-046",
    "art-047",
@@ -1013,7 +1362,7 @@
    "art-049",
    "art-050",
    "art-051",
-   "art-053",
+   "art-052",
    "art-054",
    "art-055",
    "art-056",
@@ -1047,729 +1396,749 @@
    "art-084",
    "art-085",
    "art-086",
-   "art-087",
    "art-088",
-   "art-089"
+   "art-089",
+   "art-090",
+   "art-091",
+   "art-092"
   ],
   "cites": [],
   "links_to": [
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "abcnews.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "archive.cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "kffhealthnews.org",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "nap.nationalacademies.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "pmc.ncbi.nlm.nih.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "publichealth.jhu.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "taggs.hhs.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "verse.shinyapps.io",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "video.twimg.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "c-span.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "cdc.gov",
     "links": 10,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "cidrap.umn.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "dhs.wisconsin.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "factcheck.org",
     "links": 1,
     "type": "factcheck"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "kff.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "nfid.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "nytimes.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "sciencedirect.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "scientificamerican.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "washingtonpost.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-001",
+    "from": "art-002",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-002",
+    "from": "art-003",
     "domain": "apnews.com",
     "links": 12,
     "type": "linked"
    },
    {
-    "from": "art-002",
+    "from": "art-003",
     "domain": "eagleradio.net",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-002",
+    "from": "art-003",
     "domain": "cdc.gov",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "abcnews.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "archive.cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "kffhealthnews.org",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "nap.nationalacademies.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "pmc.ncbi.nlm.nih.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "publichealth.jhu.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "taggs.hhs.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "verse.shinyapps.io",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "video.twimg.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "c-span.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "cdc.gov",
     "links": 9,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "cidrap.umn.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "dhs.wisconsin.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "factcheck.org",
     "links": 1,
     "type": "factcheck"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "kff.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "nfid.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "nytimes.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "sciencedirect.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "scientificamerican.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "washingtonpost.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-003",
+    "from": "art-004",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "pmc.ncbi.nlm.nih.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "research.umn.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "cdc.gov",
     "links": 6,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "health.ny.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "nytimes.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "paho.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-004",
+    "from": "art-005",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brightanswers.ai",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brighteon.social",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "music.brighteon.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "natural3jytxrhh5wqmpcz67yumyptr7pn2c52hppvn3vanmqzjlkryd.onion",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "whychoosethehrs.healthrangerstore.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "bigpharmanews.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "cancer.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "climate.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "food.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "foodscience.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "grocery.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "healingfoodreference.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "health.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "healthfreedom.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "heart.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "herbreference.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "honestfoodguide.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "ingredients.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "medicine.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "naturalcures.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "naturalpedia.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "nutrientreference.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "pesticides.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "pollution.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "preparedness.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "science.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "slender.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "superfoods.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "supplementreference.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "supplementsreport.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "vaccines.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "battlefieldamerica.co",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brighteon.ai",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brighteon.com",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brighteonuniversity.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brightnews.ai",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "brightu.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "foodforensics.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "ghostworld.co",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "globalreset.news",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "healthranger.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "healthrangerreport.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "healthrangerstore.com",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "naturalnewsblogs.com",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "newstarget.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "prepwithmike.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "resilientprepping.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "survivalnutrition.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-006",
+    "from": "art-007",
     "domain": "thecontagiousmind.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-007",
+    "from": "art-008",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-007",
+    "from": "art-008",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-007",
+    "from": "art-008",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-007",
+    "from": "art-008",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-009",
+    "from": "art-010",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-009",
+    "from": "art-010",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-009",
+    "from": "art-010",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-009",
+    "from": "art-010",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-011",
+    "from": "art-012",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-011",
+    "from": "art-012",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-011",
+    "from": "art-012",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-011",
+    "from": "art-012",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
     "from": "art-013",
+    "domain": "cdphe.colorado.gov",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-014",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-016",
+    "from": "art-017",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-016",
+    "from": "art-017",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-016",
+    "from": "art-017",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-016",
+    "from": "art-017",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-019",
+    "from": "art-018",
     "domain": "apnews.com",
-    "links": 3,
+    "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-019",
+    "from": "art-018",
     "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-018",
+    "domain": "ap.org",
+    "links": 2,
+    "type": "linked"
+   },
+   {
+    "from": "art-018",
+    "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
@@ -1800,7 +2169,7 @@
    {
     "from": "art-022",
     "domain": "apnews.com",
-    "links": 15,
+    "links": 3,
     "type": "linked"
    },
    {
@@ -1810,39 +2179,39 @@
     "type": "linked"
    },
    {
-    "from": "art-022",
+    "from": "art-023",
+    "domain": "apnews.com",
+    "links": 15,
+    "type": "linked"
+   },
+   {
+    "from": "art-023",
+    "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-023",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-022",
+    "from": "art-023",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-024",
+    "from": "art-025",
     "domain": "newsdayreprints.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-025",
-    "domain": "apnews.com",
-    "links": 3,
-    "type": "linked"
-   },
-   {
-    "from": "art-025",
-    "domain": "annenbergpublicpolicycenter.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
     "from": "art-026",
     "domain": "apnews.com",
-    "links": 15,
+    "links": 3,
     "type": "linked"
    },
    {
@@ -1852,72 +2221,48 @@
     "type": "linked"
    },
    {
-    "from": "art-028",
+    "from": "art-027",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-028",
+    "from": "art-027",
+    "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-029",
+    "domain": "apnews.com",
+    "links": 15,
+    "type": "linked"
+   },
+   {
+    "from": "art-029",
     "domain": "publicfiles.fcc.gov",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-028",
+    "from": "art-029",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-028",
+    "from": "art-029",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-028",
+    "from": "art-029",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-030",
-    "domain": "news.gallup.com",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-030",
-    "domain": "pediatrics.vumc.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-030",
-    "domain": "thenationaldesk.com",
-    "links": 3,
-    "type": "linked"
-   },
-   {
-    "from": "art-030",
-    "domain": "vivo.brown.edu",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-030",
-    "domain": "cdc.gov",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-030",
-    "domain": "youtu.be",
-    "links": 1,
-    "type": "linked"
-   },
-   {
     "from": "art-031",
     "domain": "news.gallup.com",
     "links": 1,
@@ -2026,37 +2371,37 @@
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "news.gallup.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "pediatrics.vumc.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "thenationaldesk.com",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "vivo.brown.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-035",
+    "from": "art-034",
     "domain": "youtu.be",
     "links": 1,
     "type": "linked"
@@ -2135,61 +2480,61 @@
    },
    {
     "from": "art-038",
+    "domain": "news.gallup.com",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-038",
+    "domain": "pediatrics.vumc.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-038",
+    "domain": "thenationaldesk.com",
+    "links": 3,
+    "type": "linked"
+   },
+   {
+    "from": "art-038",
+    "domain": "vivo.brown.edu",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-038",
+    "domain": "cdc.gov",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-038",
+    "domain": "youtu.be",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-039",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-038",
+    "from": "art-039",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-038",
+    "from": "art-039",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-038",
+    "from": "art-039",
     "domain": "apfj.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "news.gallup.com",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "pediatrics.vumc.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "thenationaldesk.com",
-    "links": 3,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "vivo.brown.edu",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "cdc.gov",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-039",
-    "domain": "youtu.be",
     "links": 1,
     "type": "linked"
    },
@@ -2231,102 +2576,102 @@
    },
    {
     "from": "art-041",
+    "domain": "news.gallup.com",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-041",
+    "domain": "pediatrics.vumc.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-041",
+    "domain": "thenationaldesk.com",
+    "links": 3,
+    "type": "linked"
+   },
+   {
+    "from": "art-041",
+    "domain": "vivo.brown.edu",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-041",
+    "domain": "cdc.gov",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-041",
+    "domain": "youtu.be",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-042",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-041",
+    "from": "art-042",
     "domain": "publicfiles.fcc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-041",
+    "from": "art-042",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-041",
+    "from": "art-042",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-041",
+    "from": "art-042",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-042",
+    "from": "art-043",
     "domain": "news.gallup.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-042",
+    "from": "art-043",
     "domain": "pediatrics.vumc.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-042",
+    "from": "art-043",
     "domain": "thenationaldesk.com",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-042",
+    "from": "art-043",
     "domain": "vivo.brown.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-042",
+    "from": "art-043",
     "domain": "cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-042",
-    "domain": "youtu.be",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
-    "domain": "news.gallup.com",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
-    "domain": "pediatrics.vumc.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
-    "domain": "thenationaldesk.com",
-    "links": 3,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
-    "domain": "vivo.brown.edu",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
-    "domain": "cdc.gov",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-044",
+    "from": "art-043",
     "domain": "youtu.be",
     "links": 1,
     "type": "linked"
@@ -2477,107 +2822,107 @@
    },
    {
     "from": "art-049",
+    "domain": "news.gallup.com",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-049",
+    "domain": "pediatrics.vumc.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-049",
+    "domain": "thenationaldesk.com",
+    "links": 3,
+    "type": "linked"
+   },
+   {
+    "from": "art-049",
+    "domain": "vivo.brown.edu",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-049",
+    "domain": "cdc.gov",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-049",
+    "domain": "youtu.be",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-050",
     "domain": "abc.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "ionmystery.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "ionplustv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "iontelevision.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "grittv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "laff.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-049",
+    "from": "art-050",
     "domain": "metv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-050",
-    "domain": "news.gallup.com",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-050",
-    "domain": "pediatrics.vumc.org",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-050",
-    "domain": "thenationaldesk.com",
-    "links": 3,
-    "type": "linked"
-   },
-   {
-    "from": "art-050",
-    "domain": "vivo.brown.edu",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-050",
-    "domain": "cdc.gov",
-    "links": 1,
-    "type": "linked"
-   },
-   {
-    "from": "art-050",
-    "domain": "youtu.be",
-    "links": 1,
-    "type": "linked"
-   },
-   {
     "from": "art-051",
     "domain": "news.gallup.com",
     "links": 1,
@@ -2614,37 +2959,37 @@
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "news.gallup.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "pediatrics.vumc.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "thenationaldesk.com",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "vivo.brown.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-053",
+    "from": "art-052",
     "domain": "youtu.be",
     "links": 1,
     "type": "linked"
@@ -3226,37 +3571,37 @@
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "news.gallup.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "pediatrics.vumc.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "thenationaldesk.com",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "vivo.brown.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "cdc.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-071",
+    "from": "art-070",
     "domain": "youtu.be",
     "links": 1,
     "type": "linked"
@@ -3695,166 +4040,203 @@
    },
    {
     "from": "art-084",
+    "domain": "news.gallup.com",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-084",
+    "domain": "pediatrics.vumc.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-084",
+    "domain": "thenationaldesk.com",
+    "links": 3,
+    "type": "linked"
+   },
+   {
+    "from": "art-084",
+    "domain": "vivo.brown.edu",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-084",
+    "domain": "cdc.gov",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-084",
+    "domain": "youtu.be",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-085",
     "domain": "apnews.com",
     "links": 15,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "iontelevision.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "annenbergpublicpolicycenter.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "ap.org",
     "links": 2,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "defytvnet.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "grittv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "handitv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "metv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "nbc.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-084",
+    "from": "art-085",
     "domain": "starttv.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-085",
+    "from": "art-088",
     "domain": "doh.wa.gov",
     "links": 3,
     "type": "linked"
    },
    {
-    "from": "art-085",
+    "from": "art-088",
     "domain": "publichealth.jhu.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-085",
+    "from": "art-088",
     "domain": "nbcnews.com",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-085",
+    "from": "art-088",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "pmc.ncbi.nlm.nih.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "publichealth.jhu.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "annualreviews.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "cdc.gov",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "nfid.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-086",
+    "from": "art-089",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "pmc.ncbi.nlm.nih.gov",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "publichealth.jhu.edu",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "annualreviews.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "cdc.gov",
     "links": 4,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "nfid.org",
     "links": 1,
     "type": "linked"
    },
    {
-    "from": "art-087",
+    "from": "art-090",
     "domain": "who.int",
     "links": 1,
     "type": "linked"
    }
-  ]
+  ],
+  "same_story": []
  }
 }

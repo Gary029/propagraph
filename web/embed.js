@@ -1,6 +1,6 @@
 // Word-hashing embedder, identical to propagraph/embed.py (tests/test_parity.py checks this).
 export const DIM = 256;
-const STOP = new Set(("a an the and or of to in on for is are was were be been it its this that with as at by " +
+export const STOP_WORDS = new Set(("a an the and or of to in on for is are was were be been it its this that with as at by " +
   "from they them their we our you your he she his her not no but so if into about will " +
   "would can could has have had do does did just very than then there here what who why how").split(" "));
 function fnv1a(text) {
@@ -9,7 +9,7 @@ function fnv1a(text) {
   return h >>> 0;
 }
 export function tokens(text) {
-  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !STOP.has(w) && w.length > 2);
+  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !STOP_WORDS.has(w) && w.length > 2);
   return words.map((w) => {
     for (const suf of ["ing", "ed", "es", "s"]) if (w.endsWith(suf) && w.length - suf.length >= 4) return w.slice(0, -suf.length);
     return w;

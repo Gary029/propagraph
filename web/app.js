@@ -1,7 +1,7 @@
 // The Propagraph web edition: loads the exported graph into Relate (WebAssembly) and runs
 // the same Cypher the CLI uses (queries.json), entirely in the browser.
 import init, { RelateDb } from "./vendor/relate/relate.js";
-import { embed, tokens } from "./embed.js";
+import { embed, tokens, STOP_WORDS } from "./embed.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -301,15 +301,19 @@ function doCypher() {
 const FC_WORDS = /fact[- ]?check|debunk|\bhoax|\bhoaks|cek fakta|false claim|misleading|no evidence|fake news|bulo|verificaci/i;
 const claimWords = (q) => new Set(tokens(q.toLowerCase().replace(/[a-z0-9]+:\S+/g, " ")));
 function gdeltQuery(claim, lang) {
-  const words = [...claimWords(claim)].sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 3);
-  return (words.length ? [`repeat2:"${words[0]}"`, ...words.slice(1)].join(" ") : claim) + (lang ? ` sourcelang:${lang}` : "");
+  // whole words for the search (stems are only for matching), same rule as search_words() in live.py
+  const plain = claim.toLowerCase().replace(/[a-z0-9]+:\S+/g, " ");
+  const words = [...new Set((plain.match(/[a-z0-9]+/g) || []).filter((w) => !STOP_WORDS.has(w) && w.length > 2))]
+    .sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 3);
+  if (!lang) return words.join(" ") || claim;   // global: plain words match GDELT's translations
+  return (words.length ? [`repeat2:"${words[0]}"`, ...words.slice(1)].join(" ") : claim) + ` sourcelang:${lang}`;
 }
 const gdeltTime = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}`;
 function isFactCheck(a) {
   const dom = (a.domain || "").toLowerCase();
   return QL.factcheck_domains.some((d) => dom === d || dom.endsWith("." + d)) || FC_WORDS.test(a.title || "") || /fact-?check|cek-fakta|hoaks/i.test(a.url || "");
 }
-function shapeLive(articles, claim, allow = null) {
+function shapeLive(articles, claim, allow = null, info = null) {
   const words = claimWords(claim), posts = [], fcs = [], sources = new Map(), seen = new Set();
   articles.forEach((a, i) => {
     if (!a.url || seen.has(a.url)) return;
@@ -322,8 +326,9 @@ function shapeLive(articles, claim, allow = null) {
     seen.add(a.url);
     const fc = isFactCheck(a), dom = (a.domain || "unknown").toLowerCase();
     if (!sources.has(dom)) sources.set(dom, { domain: dom, type: fc ? "factcheck" : "outlet", country: a.sourcecountry || "Unknown" });
+    const [by, rel] = (info && info[a.url]) || ["words", null];
     const row = { id: "art-" + String(i + 1).padStart(3, "0"), title: (a.title || "").trim(), url: a.url,
-      published: gdeltTime(a.seendate), language: a.language || "Unknown", domain: dom };
+      published: gdeltTime(a.seendate), language: a.language || "Unknown", domain: dom, matched_by: by, relevance: rel };
     if (fc) fcs.push(row); else posts.push({ ...row, embedding: embed(row.title) });
   });
   return { sources: [...sources.values()], posts, factchecks: fcs };
@@ -358,6 +363,7 @@ function renderLive(claim, data, derived = null) {
     lrun(QL.loads.checked, { ids: derived.checked });
     lrun(QL.loads.cites, { rows: derived.cites });
     lrun(QL.loads.links_to, { rows: derived.links_to });
+    if (derived.same_story?.length) lrun(QL.loads.same_story_rows, { rows: derived.same_story });
   }
   lrun(QL.loads.echoes, { threshold: 0.8 });
   ldb.commit();
@@ -369,7 +375,7 @@ function renderLive(claim, data, derived = null) {
   const miss = gaps.filter((g) => !g.fact_check_published);
   const days = Math.max(1, Math.round((Date.parse(s.last_seen) - Date.parse(s.first_seen)) / 864e5));
   let h = `<p class="kicker">Wire check</p>`;
-  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
+  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"}${s.languages > 1 ? ` and ${cap(word(s.languages))} Languages` : ""} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
   h += `<p class="deck">${s.outlets} outlets carried it. GDELT first saw it on ${esc(longDate(s.first_seen))}. The desk found ${word(s.fact_checks)} fact-check${s.fact_checks === 1 ? "" : "s"}${miss.length ? `, and none was published in ${word(miss.length)} of the countries where the claim ran` : ""}.</p>`;
   const maxD = Math.max(...daily.map((d) => d.articles));
   h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
@@ -402,6 +408,16 @@ function renderLive(claim, data, derived = null) {
     [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
     h += `</tbody></table>`;
   }
+  const langs = lrun(QL.cypher.live_languages), same = lrun(QL.cypher.live_same_story);
+  if (langs.length > 1) {
+    h += `<h3 class="headline small">How It Crossed Languages</h3><p class="deck">First sighting in each language. Articles marked "AI" were recognised by the multilingual model, not by shared words.</p>`;
+    h += `<table><thead><tr><th>First seen</th><th>Language</th><th class="num">Articles</th><th class="num">By AI</th><th>Countries</th></tr></thead><tbody>`;
+    langs.forEach((r) => { h += `<tr><td>${esc(longDate(r.first_seen))}</td><td>${esc(r.language)}</td><td class="num">${r.articles}</td><td class="num">${r.matched_by_ai}</td><td>${esc(r.countries.filter(Boolean).join(", "))}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  same.slice(0, 4).forEach((r) => {
+    h += `<div class="box"><p class="kicker">Same story, two languages &middot; ${esc(r.earlier_language)} to ${esc(r.language)}</p><p><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} on a 0.5 to 1 scale, within 72 hours. Inferred by the multilingual model.</p></div>`;
+  });
   h += `<h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
   gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`; });
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
@@ -425,7 +441,7 @@ async function doLive(sample = false) {
       articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
       status.textContent = `GDELT returned ${articles.length} articles.`;
     }
-    const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null);
+    const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null, sample ? saved.match_info : null);
     if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. In the browser the desk can only read headlines; the command line also reads each article page: python -m propagraph live "${claim}"`);
     out.innerHTML = renderLive(claim, data, derived);
   } catch (e) { status.textContent = ""; fail(out, e); }

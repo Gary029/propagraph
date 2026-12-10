@@ -41,6 +41,7 @@ def test_article_text_decides_when_the_page_was_read():
 
 def test_query_builder():
     assert live.gdelt_query("vaccine autism", "english") == 'repeat2:"vaccine" autism sourcelang:english'
+    assert live.gdelt_query("vaccines cause autism", None) == "vaccines autism cause"   # global: plain words
 
 
 def test_paragraph_links_only():
