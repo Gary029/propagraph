@@ -45,7 +45,8 @@ EXTRA_READS = {
     "clusters": "MATCH (c:Cluster) RETURN c.id AS id, c.size AS size, c.density AS density, c.co_boosts AS co_boosts, "
                 "c.median_minutes AS median_minutes, toString(c.created_first) AS created_first, "
                 "toString(c.created_last) AS created_last, c.created_span_days AS created_span_days, "
-                "c.coordinated AS coordinated ORDER BY id",
+                "c.coordinated AS coordinated, c.narratives AS narratives, c.posts_boosted AS posts_boosted, "
+                "c.communities AS communities ORDER BY id",
     "in_cluster": "MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster) RETURN [a.id, c.id] AS r",
     "pagerank": "MATCH (p:Post) WHERE p.pagerank IS NOT NULL RETURN [p.id, p.pagerank] AS r",
     "influence": "MATCH (s:Source) WHERE s.influence IS NOT NULL RETURN [s.id, s.influence] AS r",
@@ -54,7 +55,8 @@ EXTRA_READS = {
 EXTRA_LOADS = {
     "clusters": "UNWIND $rows AS c CREATE (:Cluster {id: c.id, size: c.size, density: c.density, co_boosts: c.co_boosts, "
                 "median_minutes: c.median_minutes, created_first: date(c.created_first), "
-                "created_last: date(c.created_last), created_span_days: c.created_span_days, coordinated: c.coordinated})",
+                "created_last: date(c.created_last), created_span_days: c.created_span_days, coordinated: c.coordinated, "
+                "narratives: c.narratives, posts_boosted: c.posts_boosted, communities: c.communities})",
     "in_cluster": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (c:Cluster {id: r[1]}) "
                   "SET a.cluster = r[1] CREATE (a)-[:IN_CLUSTER]->(c)",
     "pagerank": "UNWIND $rows AS r MATCH (p:Post {id: r[0]}) SET p.pagerank = r[1]",

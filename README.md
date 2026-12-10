@@ -60,6 +60,7 @@ Propagraph uses two of Relate's storage modes, each for a reason:
 | --- | --- | --- |
 | [`propagraph.rl`](propagraph.rl) | **single file** | The graph *is* the evidence. One portable file is committed here, handed to a fact-checking team, opened offline, and inspected by judges without running anything. The CLI and MCP tools open it read-only, so investigation never alters it. |
 | [`live/<claim>.rl`](live/) | **single file** | Each live check becomes its own evidence file that can be shared or replayed. |
+| [`factchecks.rl`](factchecks.rl) | **single file** | 12,019 real published fact-checks: a reference library every check can consult offline. |
 | [`desk/`](desk/) | **directory** | The investigation desk has one writer and several readers working at the same time. A directory store lets read-only connections open while the writer holds it; a single `.rl` bundle admits one process at a time. |
 
 **What the demo graph models:** 564 nodes and 3,601 relationships.
@@ -77,8 +78,15 @@ Propagraph uses two of Relate's storage modes, each for a reason:
 
 **Relate features used**
 
-- **Quantified path patterns** (`-[:CITES]->*`) for origin tracing, and an `OPTIONAL MATCH` path count that finds
-  communities with no path to the fact-check.
+- **Quantified path patterns** (`-[:CITES]->{0,20}`) for origin tracing, bounded because Relate's own `PROFILE`
+  advisor flagged the unbounded form, and an `OPTIONAL MATCH` path count that finds communities with no path to
+  the fact-check.
+- **Hybrid search in one statement**: a vector search and a **full-text index** search over 12,019 fact-checks,
+  each ranked inside a `CALL { ... UNION ALL ... }` subquery and fused with reciprocal-rank fusion.
+- **Uniqueness constraints** on every id (`REQUIRE n.id IS UNIQUE`): duplicates are refused, and lookups use
+  the constraint's index.
+- **Agent safety**: `classify()` plans an agent's Cypher without running it and refuses anything that would write;
+  `statement_timeout` stops runaway queries; errors return Relate's `gql_status` and `retryable` flag.
 - **Two cosine vector indexes**: `post_semantic` (384-d multilingual model) and `post_embedding` (256-d built-in hashing),
   each queried with `SEARCH ... SCORE` and followed by graph hops in the same statement.
 - **Transactions**: the store build, every live check and every desk report commit in one transaction;
@@ -134,6 +142,36 @@ python -m propagraph trace post-001 --json           # any command, as JSON
 python -m propagraph build                           # regenerate the store from the seeded generator
 ```
 
+## Has it been fact-checked before?
+
+```bash
+python -m propagraph factcheck "Vaksin menyebabkan autisme pada anak"
+```
+
+```
+Fact-checked before.
+  Hoaks                    Pontianak Post         2025-05-19  meaning 0.843
+      Vaksin Bill Gates Sebabkan Autisme di Vietnam Naik 300 Persen
+  Klaim tidak benar        Espos.id               2025-05-18  meaning 0.812
+      Vaksin TBC Bill Gates Picu Lonjakan Autisme di Vietnam
+```
+
+[`factchecks.rl`](factchecks.rl) holds **12,019 real fact-checks from 162 fact-checkers** (January 2025 to
+December 2026), taken from the [Google Data Commons ClaimReview feed](https://storage.googleapis.com/datacommons-feeds/claimreview/latest/data.json)
+(about 100,000 fact-checks, no key; CC BY-NC 4.0 via Data Commons and Google Fact Check Tools):
+
+```
+(:Claim {text, verdict, date, url, semantic})-[:CHECKED_BY]->(:FactChecker)
+(:Claim)-[:APPEARED_ON]->(:Outlet)        where the fact-checker says the claim appeared
+(:Claim)-[:SAID_BY]->(:Speaker)
+```
+
+Search combines meaning (the multilingual vector index) and words (a full-text index) in one Cypher statement,
+so an English question finds German, Japanese and Indonesian fact-checks, and an Indonesian question finds
+Indonesian ones. A best match scoring 0.8 or more on meaning counts as "fact-checked before". Live mode attaches
+these results to every check, and lists which outlets in the coverage have had claims fact-checked before.
+Rebuild the library with `python -m propagraph factchecks --download`.
+
 ## Multilingual AI matching (optional)
 
 Propagraph ships two matchers for "is this text a known narrative?":
@@ -175,6 +213,28 @@ Cypher, runs NetworkX, and writes the results back into the store:
 
 - **Influence.** PageRank over `CITES`, summed per source, shows the outlets the chains depend on: three fringe
   sites rank highest.
+
+## Does it scale?
+
+`python -m propagraph bench --copies 1 10 50 --write` builds N independent copies of the demo world and times
+every query ([full results](docs/benchmark.md)):
+
+| Copies | Nodes | Relationships | trace | match | gaps | rings | Coordinated rings found |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 564 | 3,417 | 0.8 ms | 0.3 ms | 0.8 ms | 4 ms | 1 of 1 |
+| 10 | 5,640 | 35,107 | 0.7 ms | 0.6 ms | 1.3 ms | 43 ms | 10 of 10 |
+| 50 | 28,201 | 176,418 | 1.3 ms | 1.2 ms | 2.1 ms | 292 ms | 50 of 50 |
+
+Path and vector queries stay flat as the graph grows 50 times. The benchmark caught two real problems that are
+now fixed: Louvain's resolution limit merged each ring with its fan group on the larger graph (it now runs per
+connected component), and the cluster view ran one query per cluster (now one query, with cluster totals
+written back during analysis), which took `rings` from 2.3 s to 0.3 s at 50 copies.
+
+Inspect any query's plan with measured timings:
+
+```bash
+python -m propagraph cypher "MATCH (p:Post {id: 'post-001'}) RETURN p.title" --profile
+```
 
 ## Investigation desk: several agents, one graph
 
@@ -259,9 +319,11 @@ Every section prints the Cypher that produced it.
 
 ## AI agents over MCP
 
-The MCP server has ten tools. Seven read the demo store read-only (`list_narratives`, `list_headlines`,
-`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings`, `run_cypher`), `live_check` runs a live check,
-and `file_finding` / `list_findings` let several agents work the investigation desk together.
+The MCP server has eleven tools. Seven read the demo store read-only (`list_narratives`, `list_headlines`,
+`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings`, `run_cypher`), `find_factchecks` searches the
+fact-check library, `live_check` runs a live check, and `file_finding` / `list_findings` let several agents work
+the investigation desk together. `run_cypher` plans each statement with Relate's `classify()` first and refuses
+anything that would write, with a 5-second timeout.
 [`.mcp.json`](.mcp.json) registers it for Claude Code when you open the repo with the venv active:
 
 ```bash
@@ -277,9 +339,10 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-30 tests cover the planted chain, debunk gaps, both matchers (AI tests skip without the model), the cluster and
+37 tests cover the planted chain, debunk gaps, both matchers (AI tests skip without the model), the cluster and
 PageRank results, live mode on offline fixtures (on-topic filter, paragraph-only links, citations, echoes),
-the desk's rollback and concurrent writers, the MCP tool list, and that `web/embed.js` produces exactly the
+the desk's rollback and concurrent writers, uniqueness constraints, the fact-check library in English and
+Indonesian, the MCP tool list and its write refusal, and that `web/embed.js` produces exactly the
 same vectors as Python. [GitHub Actions](.github/workflows/tests.yml) runs them on Ubuntu and Windows, plus
 the AI tests with the model cached.
 
@@ -288,7 +351,9 @@ the AI tests with the model cached.
 | Path | What it is |
 | --- | --- |
 | [`propagraph.rl`](propagraph.rl) | **The persistent demo store** (single file). Everything reads from here. |
+| [`factchecks.rl`](factchecks.rl) | 12,019 real fact-checks with full-text and vector indexes (CC BY-NC 4.0, Data Commons) |
 | [`desk/`](desk/) | The investigation desk store (directory mode) with the desk's committed findings |
+| [`docs/benchmark.md`](docs/benchmark.md) | Scale benchmark results |
 | [`live/`](live/) | Saved live checks: one `.rl` store per claim, plus the GDELT response, saved links and on-topic decisions |
 | [`data/semantic_vectors.json`](data/semantic_vectors.json) | Cached AI vectors for the demo posts, so builds need no model |
 | [`propagraph/generate.py`](propagraph/generate.py) | Seeded generator for the fictional Veridia dataset (seed 42, fully reproducible) |

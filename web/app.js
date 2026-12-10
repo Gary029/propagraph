@@ -13,7 +13,28 @@ function run(query, params = null) {
   if (res.error) throw new Error(res.error);
   return res.rows;
 }
-const queryBlock = (cypher) => `<details class="query"><summary>The Cypher behind this story</summary><pre>${esc(cypher)}</pre></details>`;
+const queryBlock = (cypher) => `<div class="t-acc" data-open="false"><button class="t-acc-head" aria-expanded="false">
+  <span class="t-acc-chevron"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+  The Cypher behind this story</button><div class="t-acc-panel"><div class="t-acc-panel-inner"><pre>${esc(cypher)}</pre></div></div></div>`;
+
+// ---- motion helpers (transitions.dev patterns) ----
+// Texts reveal: the story's blocks rise in one after another.
+function reveal(out) {
+  const blocks = out.querySelectorAll(":scope > *:not(.t-acc), :scope > .columns > *");
+  blocks.forEach((b, i) => { b.classList.add("t-stagger-line"); b.style.setProperty("--i", Math.min(i, 14)); });
+  out.classList.add("t-stagger");
+  out.classList.remove("is-shown");
+  void out.offsetHeight;
+  out.classList.add("is-shown");
+}
+// Accordion: one delegated handler for every Cypher drawer.
+document.addEventListener("click", (e) => {
+  const head = e.target.closest(".t-acc-head");
+  if (!head) return;
+  const acc = head.closest(".t-acc"), open = acc.getAttribute("data-open") === "true";
+  acc.setAttribute("data-open", String(!open));
+  head.setAttribute("aria-expanded", String(!open));
+});
 const day = (iso) => String(iso).slice(0, 10);
 const longDate = (iso) => new Date(String(iso).slice(0, 19) + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const time = (iso) => String(iso).slice(11, 16);
@@ -62,8 +83,9 @@ function routeMap(chain) {
   s += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${COLORS.ink}"/></marker></defs>`;
   chain.forEach((r, i) => {
     const x = pad + i * step, c = r.hop === 0 ? COLORS.origin : COLORS[r.source_type];
-    if (i < chain.length - 1) s += `<line x1="${x + 16}" y1="${y}" x2="${x + step - 18}" y2="${y}" stroke="${COLORS.ink}" stroke-width="1.25" stroke-dasharray="${r.hop === 0 ? "0" : "0"}" marker-end="url(#arr)"/>`;
-    s += `<circle cx="${x}" cy="${y}" r="11" fill="${c}"/>`;
+    const len = Math.round(step - 34);
+    if (i < chain.length - 1) s += `<line class="r-line" style="--len:${len};--i:${i}" x1="${x + 16}" y1="${y}" x2="${x + step - 18}" y2="${y}" stroke="${COLORS.ink}" stroke-width="1.25" marker-end="url(#arr)"/>`;
+    s += `<circle class="r-dot" style="--i:${i}" cx="${x}" cy="${y}" r="11" fill="${c}"/>`;
     s += `<text x="${x}" y="${y - 24}" text-anchor="middle" font-family="Libre Franklin, Arial" font-size="12" font-weight="800" letter-spacing="1.2" fill="${r.hop === 0 ? COLORS.origin : COLORS.ink}">${r.hop === 0 ? "ORIGIN" : "HOP " + r.hop}</text>`;
     s += `<text x="${x}" y="${y + 32}" text-anchor="middle" font-family="Libre Caslon Text, Georgia" font-size="13" font-style="italic" fill="${COLORS.ink}">${esc(r.source_type)}</text>`;
     s += `<text x="${x}" y="${y + 50}" text-anchor="middle" font-family="Libre Franklin, Arial" font-size="11.5" fill="#5f5a52">${esc(longDate(r.published).replace(/ \d{4}$/, ""))}</text>`;
@@ -86,10 +108,9 @@ function doTrace() {
     const origin = rows[0], top = rows[rows.length - 1];
     const days = Math.round((Date.parse(top.published) - Date.parse(origin.published)) / 864e5);
     const techs = new Set(rows.flatMap((r) => r.techniques));
-    let h = `<p class="kicker">Investigation &middot; The laundering of a claim</p>`;
-    h += `<h2 class="headline">From ${ORIGIN_PHRASE[origin.source_type] ?? "Nowhere"} to ${esc(top.source)} in ${cap(word(days))} Days</h2>`;
+    let h = `<h2 class="headline">From ${ORIGIN_PHRASE[origin.source_type] ?? "Nowhere"} to ${esc(top.source)} in ${cap(word(days))} Days</h2>`;
     h += `<p class="deck">How "${esc(top.title)}" travelled ${word(top.hop)} hops through ${word(new Set(rows.map((r) => r.source)).size)} outlets, picking up ${word(techs.size)} propaganda techniques on the way to the national news.</p>`;
-    h += `<p class="byline"><span>By the Propagraph Desk</span><span>${esc(longDate(top.published))}</span><span>Sources traced: ${rows.length}</span></p>`;
+    h += `<p class="byline"><span>Investigation &middot; By the Propagraph Desk</span><span>${esc(longDate(top.published))}</span><span>Sources traced: ${rows.length}</span></p>`;
     h += `<div class="route">${routeMap(rows)}</div>`;
     h += `<p class="route-caption">The route. Each arrow is a <code>CITES</code> link stored in the graph; red marks the post that cites nothing, where the claim began.</p>`;
     h += `<div class="columns">`;
@@ -110,8 +131,9 @@ function doTrace() {
       </article>`;
     });
     h += `</div>`;
-    h += `<div class="box"><p class="kicker">How to read this</p><p>Technique labels come from the SemEval-2020 propaganda research benchmark. They describe the framing of each post, not the intent of its author.</p></div>`;
+    h += `<div class="box"><p><b>How to read this.</b> Technique labels come from the SemEval-2020 propaganda research benchmark. They describe the framing of each post, not the intent of its author.</p></div>`;
     out.innerHTML = h + queryBlock(Q.trace);
+    reveal(out);
   } catch (e) { fail(out, e); }
 }
 
@@ -248,13 +270,12 @@ function doGaps() {
     const rows = run(Q.gaps, { narrative_id: nid });
     const miss = rows.filter((r) => !r.fact_check_arrived);
     const max = Math.max(...rows.map((r) => r.exposed));
-    let h = `<p class="kicker">Corrections</p>`;
-    h += `<h2 class="headline">The Fact-Check That Never Arrived in ${cap(word(miss.length))} Communities</h2>`;
+    let h = `<h2 class="headline">The Fact-Check That Never Arrived in ${cap(word(miss.length))} Communities</h2>`;
     h += `<p class="deck">The narrative reached ${word(rows.length)} communities. In ${word(miss.length)} of them, no member ever shared the fact-check, leaving ${miss.reduce((s, r) => s + r.exposed, 0)} exposed accounts without a correction.</p>`;
     h += `<p class="legend"><i style="background:var(--ink)"></i>members who shared the narrative<i style="background:var(--factcheck)"></i>members who shared the fact-check</p>`;
     rows.forEach((r) => {
       h += `<div class="ledger-row"><span class="ledger-name">${esc(r.community)}</span>
-        <div class="ledger-bar" aria-label="${r.exposed} exposed, ${r.reached} reached"><span style="width:${(r.exposed / max) * 100}%"></span><span class="reached" style="width:${(r.reached / max) * 100}%"></span></div>
+        <div class="ledger-bar" aria-label="${r.exposed} exposed, ${r.reached} reached"><span style="--i:${rows.indexOf(r)};width:${(r.exposed / max) * 100}%"></span><span class="reached" style="--i:${rows.indexOf(r) + 2};width:${(r.reached / max) * 100}%"></span></div>
         <span class="ledger-state ${r.fact_check_arrived ? "yes" : "no"}">${r.fact_check_arrived ? `Reached ${r.reached} of ${r.exposed}` : `Never saw it &middot; ${r.exposed} exposed`}</span></div>`;
     });
     out.innerHTML = h + queryBlock(Q.gaps);
@@ -269,14 +290,12 @@ function doRings() {
     const rule = run(Q.rings_rule).length;
     const coord = clusters.filter((c) => c.coordinated), organic = clusters.filter((c) => !c.coordinated);
     const flagged = coord.reduce((s, c) => s + c.size, 0);
-    let h = `<p class="kicker">The Amplifiers &middot; network analysis</p>`;
-    h += `<h2 class="headline">${cap(word(flagged))} Accounts Move as One</h2>`;
-    h += `<p class="deck">The desk linked every pair of accounts that boosted the same post within ten minutes of each other, then let Louvain community detection find the groups. ${cap(word(clusters.length))} groups emerged. ${cap(word(coord.length))} ${coord.length === 1 ? "is" : "are"} dense, fast and made of accounts opened within days of each other; ${word(organic.length)} ${organic.length === 1 ? "is" : "are"} real fans who simply react quickly.</p>`;
-    h += `<p class="byline"><span>A pattern, not a verdict</span><span>A fixed "fast on two narratives" rule would have flagged ${rule} accounts</span></p>`;
+    let h = `<h2 class="headline">${cap(word(flagged))} Accounts Move as One</h2>`;
+    h += `<p class="deck">The desk linked every pair of accounts that boosted the same post within ten minutes of each other, then let Louvain community detection find the groups. ${cap(word(clusters.length))} groups emerged. ${cap(word(coord.length))} ${coord.length === 1 ? "is" : "are"} dense, fast and made of accounts opened within days of each other; ${word(organic.length)} ${organic.length === 1 ? "is a group of real fans" : "are groups of real fans"} who simply react quickly.</p>`;
+    h += `<p class="byline"><span>Network analysis &middot; a pattern, not a verdict</span><span>A fixed rule would flag ${rule}</span></p>`;
     clusters.forEach((c) => {
       const members = run(Q.cluster_members, { cluster_id: c.cluster });
-      h += `<div class="box"><p class="kicker" style="color:${c.coordinated ? "var(--origin)" : "var(--factcheck)"}">${c.coordinated ? "Coordinated" : "Organic"} &middot; ${esc(c.cluster)}</p>
-        <h3 class="headline small">${cap(word(c.size))} accounts, ${c.coordinated ? `opened within ${c.created_span_days} days` : `opened over ${Math.round(c.created_span_days / 365)} years`}</h3>
+      h += `<div class="box"><h3 class="headline small"><span style="color:${c.coordinated ? "var(--origin)" : "var(--factcheck)"}">${c.coordinated ? "Coordinated" : "Organic"}:</span> ${word(c.size)} accounts, ${c.coordinated ? `opened within ${c.created_span_days} days` : `opened over ${Math.round(c.created_span_days / 365)} years`}</h3>
         <p>Density ${c.density} (1.0 means every pair boosts together). Median time to boost: ${c.median_minutes} minutes. Narratives boosted: ${c.narratives}. Communities: ${esc(c.communities.join(", ") || "none")}.</p>
         <div class="classifieds">${members.map((m) => `<div class="ad"><b>${esc(m.account)}</b>Opened ${esc(longDate(m.created + "T00:00:00"))}${m.community ? ". " + esc(m.community) : ""}</div>`).join("")}</div></div>`;
     });
@@ -374,8 +393,7 @@ function renderLive(claim, data, derived = null) {
   const daily = lrun(QL.cypher.live_daily);
   const miss = gaps.filter((g) => !g.fact_check_published);
   const days = Math.max(1, Math.round((Date.parse(s.last_seen) - Date.parse(s.first_seen)) / 864e5));
-  let h = `<p class="kicker">Wire check</p>`;
-  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"}${s.languages > 1 ? ` and ${cap(word(s.languages))} Languages` : ""} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
+  let h = `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"}${s.languages > 1 ? ` and ${cap(word(s.languages))} Languages` : ""} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
   h += `<p class="deck">${s.outlets} outlets carried it. GDELT first saw it on ${esc(longDate(s.first_seen))}. The desk found ${word(s.fact_checks)} fact-check${s.fact_checks === 1 ? "" : "s"}${miss.length ? `, and none was published in ${word(miss.length)} of the countries where the claim ran` : ""}.</p>`;
   const maxD = Math.max(...daily.map((d) => d.articles));
   h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
@@ -394,7 +412,7 @@ function renderLive(claim, data, derived = null) {
       h += `</tbody></table>`;
     }
     synd.forEach((r) => {
-      h += `<div class="box"><p class="kicker">One story, ${r.articles} articles</p><h3 class="headline small">"${esc(r.example_title)}"</h3><p>${r.articles} articles on ${r.outlets} outlets cite exactly the same sources (${esc(r.fingerprint.join(", "))}): one story republished, not ${r.outlets} independent reports. Among them: ${esc(r.example_outlets.join(", "))}.</p></div>`;
+      h += `<div class="box"><h3 class="headline small">One story, ${r.articles} articles: "${esc(r.example_title)}"</h3><p>${r.articles} articles on ${r.outlets} outlets cite exactly the same sources (${esc(r.fingerprint.join(", "))}): one story republished, not ${r.outlets} independent reports. Among them: ${esc(r.example_outlets.join(", "))}.</p></div>`;
     });
     if (cits.length) {
       h += `<p class="legend">Articles in this set that cite each other directly:</p><table><tbody>`;
@@ -416,8 +434,18 @@ function renderLive(claim, data, derived = null) {
     h += `</tbody></table>`;
   }
   same.slice(0, 4).forEach((r) => {
-    h += `<div class="box"><p class="kicker">Same story, two languages &middot; ${esc(r.earlier_language)} to ${esc(r.language)}</p><p><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} on a 0.5 to 1 scale, within 72 hours. Inferred by the multilingual model.</p></div>`;
+    h += `<div class="box"><p><b>Same story, ${esc(r.earlier_language)} to ${esc(r.language)}.</b><br><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} on a 0.5 to 1 scale, within 72 hours. Inferred by the multilingual model.</p></div>`;
   });
+  if (derived?.worldwide_factchecks?.length) {
+    const strong = derived.worldwide_factchecks.filter((m) => (m.meaning || 0) >= 0.8);
+    h += `<h3 class="headline small">Fact-Checked Around the World</h3><p class="deck">${strong.length ? `${cap(word(strong.length))} published fact-check${strong.length === 1 ? "" : "s"} from a library of 12,000 (162 fact-checkers, 2025 onward) review this claim.` : "No published fact-check in the library reviews this exact claim."} Found by meaning and words together, in any language.</p>`;
+    h += `<table><thead><tr><th>Verdict</th><th>Fact-checker</th><th>Date</th><th>Claim reviewed</th></tr></thead><tbody>`;
+    derived.worldwide_factchecks.forEach((m) => { h += `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  if (derived?.outlet_history?.length) {
+    h += `<p class="legend">Sites in this coverage, or linked from it, where fact-checkers have found claims before: ${derived.outlet_history.slice(0, 6).map((o) => `${esc(o.outlet)} (${o.claims})`).join(", ")}.</p>`;
+  }
   h += `<h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
   gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`; });
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
@@ -437,21 +465,46 @@ async function doLive(sample = false) {
     } else {
       claim = $("#live-claim").value.trim();
       if (!claim) return;
-      status.textContent = "Asking GDELT...";
+      status.innerHTML = '<span class="pulse">Asking GDELT for coverage&hellip;</span>';
       articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
       status.textContent = `GDELT returned ${articles.length} articles.`;
     }
     const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null, sample ? saved.match_info : null);
     if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. In the browser the desk can only read headlines; the command line also reads each article page: python -m propagraph live "${claim}"`);
     out.innerHTML = renderLive(claim, data, derived);
+    reveal(out);
   } catch (e) { status.textContent = ""; fail(out, e); }
 }
 
 // ---- wiring ----
 const firstRun = { gaps: doGaps, rings: doRings, match: doMatch, network: doNetwork };
-document.querySelectorAll(".sections button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".sections button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-  document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== "tab-" + b.dataset.tab));
+const bar = document.querySelector(".sections"), pill = bar.querySelector(".t-tabs-pill");
+const tabs = [...bar.querySelectorAll(".t-tab")];
+// Tabs sliding: the ink rule travels to the active section (no transition on first paint and resize).
+function moveRule(tab, animate) {
+  const place = () => {
+    pill.style.transform = `translate(${tab.offsetLeft + 16}px, ${tab.offsetTop + tab.offsetHeight - 10}px)`;
+    pill.style.width = `${tab.offsetWidth - 32}px`;
+  };
+  if (animate) return place();
+  const prev = pill.style.transition;
+  pill.style.transition = "none"; place(); void pill.offsetWidth; pill.style.transition = prev;
+}
+const activeTab = () => tabs.find((t) => t.getAttribute("aria-selected") === "true") || tabs[0];
+requestAnimationFrame(() => moveRule(activeTab(), false));
+window.addEventListener("resize", () => moveRule(activeTab(), false));
+document.fonts?.ready.then(() => moveRule(activeTab(), false));
+
+tabs.forEach((b) => b.addEventListener("click", () => {
+  tabs.forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  moveRule(b, true);
+  b.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // Panel reveal: the new section rises in; the old one leaves at once, like a turned page.
+  document.querySelectorAll(".panel").forEach((p) => {
+    const on = p.id === "tab-" + b.dataset.tab;
+    if (!on) { p.hidden = true; p.setAttribute("data-open", "false"); return; }
+    p.hidden = false; p.setAttribute("data-open", "false"); void p.offsetHeight; p.setAttribute("data-open", "true");
+  });
   const t = b.dataset.tab;
   if (!db || !firstRun[t]) return;
   if (t === "network" ? !graph3d : !$(`#${t}-out`).innerHTML) firstRun[t]();

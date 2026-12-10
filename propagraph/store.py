@@ -19,10 +19,9 @@ def connect(path=DEFAULT_STORE, read_only=False):
 
 
 SCHEMA = [
-    "CREATE INDEX post_id IF NOT EXISTS FOR (p:Post) ON (p.id)",
-    "CREATE INDEX source_id IF NOT EXISTS FOR (s:Source) ON (s.id)",
-    "CREATE INDEX account_id IF NOT EXISTS FOR (a:Account) ON (a.id)",
-    "CREATE INDEX narrative_id IF NOT EXISTS FOR (n:Narrative) ON (n.id)",
+    # Uniqueness constraints: every id is unique, and each constraint owns the index lookups use.
+    *[f"CREATE CONSTRAINT {lbl.lower()}_id IF NOT EXISTS FOR (n:{lbl}) REQUIRE n.id IS UNIQUE"
+      for lbl in ("Post", "Source", "Account", "Narrative", "Community", "Technique", "FactCheck", "Cluster")],
     f"CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) "
     f"OPTIONS {{indexConfig: {{`vector.dimensions`: {DIM}, `vector.similarity_function`: 'cosine'}}}}",
     f"CREATE VECTOR INDEX post_semantic IF NOT EXISTS FOR (p:Post) ON (p.semantic) "

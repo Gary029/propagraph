@@ -115,7 +115,7 @@ ORDER BY p.published LIMIT 10
 MATCH (end:Post)
 WHERE NOT ()-[:LIKELY_ECHOES]->(end) OR end.id = $post_id
 WITH end ORDER BY CASE WHEN end.id = $post_id THEN 0 ELSE 1 END
-MATCH path = (end)-[:LIKELY_ECHOES]->*(root:Post)
+MATCH path = (end)-[:LIKELY_ECHOES]->{0,20}(root:Post)
 WHERE NOT (root)-[:LIKELY_ECHOES]->()
 WITH path ORDER BY CASE WHEN nodes(path)[0].id = $post_id THEN 0 ELSE 1 END, length(path) DESC LIMIT 1
 UNWIND range(0, length(path)) AS i
@@ -463,6 +463,13 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, art
             "r.similarity AS similarity").data()
     finally:
         db.close()
+    from . import factchecks as fc
+    if use_ai and fc.LIBRARY.exists():
+        found = fc.search(query, 5)
+        derived["worldwide_factchecks"] = found["matches"]
+        derived["fact_checked"] = found["fact_checked"]
+        derived["outlet_history"] = fc.outlet_history([s["domain"] for s in data["sources"]] +
+                                                      [r["domain"] for r in derived["links_to"]])
     kept = data["posts"] + data["factchecks"]
     (LIVE_DIR / f"{slug}.json").write_text(json.dumps(
         {"claim": query, "lang": lang, "timespan": timespan, "fetched": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -486,6 +493,10 @@ def report(path: Path) -> dict:
                "syndication": db.execute(LIVE_CYPHER["live_syndication"]).data(),
                "languages": db.execute(LIVE_CYPHER["live_languages"]).data(),
                "same_story": db.execute(LIVE_CYPHER["live_same_story"]).data()}
+        saved = path.with_suffix(".json")
+        if saved.exists():
+            d = json.loads(saved.read_text(encoding="utf-8")).get("derived", {})
+            out.update({k: d[k] for k in ("worldwide_factchecks", "fact_checked", "outlet_history") if k in d})
     finally:
         db.close()
     out["summary"] = out["summary"][0] if out["summary"] else None

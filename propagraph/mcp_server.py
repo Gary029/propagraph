@@ -83,7 +83,17 @@ def run_cypher(query: str) -> list:
     MEMBER_OF, DEBUNKS. Results are capped at 100 rows."""
     db = _db()
     try:
-        return [r.to_dict() if hasattr(r, "to_dict") else dict(r) for r in db.execute(query).fetch(100)]
+        # Plan without running: refuse anything that would write, before it touches the store.
+        kind = db.classify(query).query_type
+        if kind != "r":
+            return [{"error": f"refused: this statement would {'write' if 'w' in kind else 'change the schema'}. "
+                              "run_cypher is read-only; use file_finding to record a finding."}]
+        db.statement_timeout = 5  # seconds; a runaway agent query stops instead of hanging the server
+        try:
+            return [r.to_dict() if hasattr(r, "to_dict") else dict(r) for r in db.execute(query).fetch(100)]
+        except Exception as e:  # agent-ready errors: what failed and whether to retry
+            return [{"error": str(e).splitlines()[0], "gql_status": getattr(e, "gql_status", None),
+                     "retryable": getattr(e, "retryable", None)}]
     finally:
         db.close()
 
@@ -112,6 +122,14 @@ def list_findings() -> list:
     """Findings on the investigation desk, with how many analysts confirmed each."""
     from .desk import findings
     return findings()
+
+
+@mcp.tool()
+def find_factchecks(claim: str, k: int = 5) -> dict:
+    """Search 12,000 real published fact-checks (ClaimReview, 2025 onward, 162 fact-checkers worldwide)
+    by meaning and by words, in any language. Returns verdicts, fact-checkers, dates and links."""
+    from .factchecks import search
+    return search(claim, k)
 
 
 def main():

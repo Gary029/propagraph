@@ -1,6 +1,8 @@
 """The demo graph: generator, store, trace, gaps and the committed store."""
 import json
 
+import pytest
+
 from propagraph import queries as q
 from propagraph.generate import build_dataset
 from propagraph.store import DEFAULT_STORE, connect
@@ -27,6 +29,19 @@ def test_trace_finds_the_planted_chain(db):
     # technique drift: what each hop added
     added = {r["hop"]: r["added_techniques"] for r in t["chain"]}
     assert added[2] == ["Appeal to Fear"] and added[4] == ["Flag-Waving"]
+
+
+def test_constraints_refuse_duplicate_ids(store_path, tmp_path):
+    import shutil
+    import relate
+    copy = tmp_path / "copy.rl"
+    shutil.copy(store_path, copy)
+    conn = relate.connect(str(copy))
+    try:
+        with pytest.raises(relate.IntegrityError):
+            conn.execute("CREATE (:Post {id: 'post-001'})").consume()
+    finally:
+        conn.close()
 
 
 def test_trace_of_unknown_post(db):

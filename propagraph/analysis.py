@@ -6,7 +6,7 @@ query (CLI, MCP, browser) then reads the results from the graph like any other d
 
 1. Coordination clusters. Two accounts are linked when they both boosted the same post within
    10 minutes of each other; the link weight counts how often that happened. Louvain community
-   detection groups the accounts, and each cluster is scored on how tightly and how fast it acts
+   detection (per connected component, to avoid its resolution limit) groups the accounts, and each cluster is scored on how tightly and how fast it acts
    and how young its accounts are. No account is flagged by a fixed rule on its own behaviour.
 
 2. Influence. PageRank on the CITES graph (a post that is cited by posts that are themselves cited
@@ -18,6 +18,7 @@ from statistics import median
 import networkx as nx
 
 WINDOW_MIN = 10
+RESOLUTION = 1.0
 
 CLEAR = [
     "MATCH (c:Cluster) DETACH DELETE c",
@@ -49,7 +50,15 @@ def coordination_clusters(db, seed: int = 7) -> list[dict]:
     for r in rows:
         minutes.setdefault(r["account"], []).append(r["m"])
     clusters = []
-    for i, members in enumerate(nx.community.louvain_communities(g, weight="weight", seed=seed)):
+    # Louvain per connected component: on one big graph its resolution limit merges
+    # small dense groups (a ring and a fast fan group) once the whole graph grows (see bench.py).
+    groups = []
+    for comp in nx.connected_components(g):
+        if len(comp) < 3:
+            continue
+        groups += nx.community.louvain_communities(g.subgraph(comp), weight="weight", resolution=RESOLUTION, seed=seed)
+    groups.sort(key=lambda m: (-len(m), min(m)))
+    for i, members in enumerate(groups):
         if len(members) < 3:
             continue
         sub = g.subgraph(members)
@@ -123,6 +132,13 @@ def run(db) -> dict:
         "UNWIND $rows AS r MATCH (a:Account {id: r.account}), (c:Cluster {id: r.cluster}) "
         "SET a.cluster = r.cluster CREATE (a)-[:IN_CLUSTER]->(c)",
         {"rows": [{"account": a, "cluster": c["id"]} for c in clusters for a in c["members"]]}).consume()
+    # Summaries computed once here, so reads never re-scan every boost of every member.
+    db.execute(
+        "MATCH (c:Cluster)<-[:IN_CLUSTER]-(a:Account) "
+        "OPTIONAL MATCH (a)-[:AMPLIFIED]->(p:Post) OPTIONAL MATCH (p)-[:EXPRESSES]->(n:Narrative) "
+        "OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community) "
+        "WITH c, count(DISTINCT n) AS narratives, count(DISTINCT p) AS posts, collect(DISTINCT m.name) AS comms "
+        "SET c.narratives = narratives, c.posts_boosted = posts, c.communities = comms").consume()
     pr, src = influence(db)
     db.execute("UNWIND $rows AS r MATCH (p:Post {id: r.id}) SET p.pagerank = r.v",
                {"rows": [{"id": k, "v": round(v, 6)} for k, v in pr.items()]}).consume()

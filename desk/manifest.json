@@ -2,39 +2,54 @@
   "format_version": 9,
   "next_node_id": 598,
   "next_rel_id": 3763,
-  "checkpoint_lsn": 13,
-  "commit_ts": 14,
+  "checkpoint_lsn": 17,
+  "commit_ts": 18,
   "node_parts": [
     {
-      "path": "nodes/0-262144-0911c90f852131bba86d62238d4e4064.parquet",
+      "path": "nodes/0-262144-dce6c2c06a3916fa0b53402041fbf69f.parquet",
       "id_lo": 0,
       "id_hi": 262144,
       "rows": 596,
-      "bytes": 444234
+      "bytes": 444968
     }
   ],
   "rel_parts": [
     {
-      "path": "relationships/0-262144-b89497ca3d399a222e32285ccda96d46.parquet",
+      "path": "relationships/0-262144-b291e0cd6429d2744ddebeb414b660fa.parquet",
       "id_lo": 0,
       "id_hi": 262144,
       "rows": 3760,
-      "bytes": 37078
+      "bytes": 37082
     }
   ],
-  "bytes_per_node": 771.9447748583939,
-  "bytes_per_rel": 9.843271919147753,
+  "bytes_per_node": 772.7908336903231,
+  "bytes_per_rel": 9.843591068083924,
   "codec": "parquet",
   "indexes": [
     {
       "name": "account_id",
       "label": "Account",
-      "property": "id"
+      "property": "id#RANGE#account_id"
     },
     {
       "name": "analyst_name",
       "label": "Analyst",
       "property": "name"
+    },
+    {
+      "name": "cluster_id",
+      "label": "Cluster",
+      "property": "id#RANGE#cluster_id"
+    },
+    {
+      "name": "community_id",
+      "label": "Community",
+      "property": "id#RANGE#community_id"
+    },
+    {
+      "name": "factcheck_id",
+      "label": "FactCheck",
+      "property": "id#RANGE#factcheck_id"
     },
     {
       "name": "finding_key",
@@ -44,7 +59,7 @@
     {
       "name": "narrative_id",
       "label": "Narrative",
-      "property": "id"
+      "property": "id#RANGE#narrative_id"
     },
     {
       "name": "post_embedding",
@@ -54,7 +69,7 @@
     {
       "name": "post_id",
       "label": "Post",
-      "property": "id"
+      "property": "id#RANGE#post_id"
     },
     {
       "name": "post_semantic",
@@ -64,10 +79,96 @@
     {
       "name": "source_id",
       "label": "Source",
-      "property": "id"
+      "property": "id#RANGE#source_id"
+    },
+    {
+      "name": "technique_id",
+      "label": "Technique",
+      "property": "id#RANGE#technique_id"
     }
   ],
-  "constraints": [],
+  "constraints": [
+    {
+      "name": "account_id",
+      "relationship": false,
+      "label": "Account",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "cluster_id",
+      "relationship": false,
+      "label": "Cluster",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "community_id",
+      "relationship": false,
+      "label": "Community",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "factcheck_id",
+      "relationship": false,
+      "label": "FactCheck",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "narrative_id",
+      "relationship": false,
+      "label": "Narrative",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "post_id",
+      "relationship": false,
+      "label": "Post",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "source_id",
+      "relationship": false,
+      "label": "Source",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    },
+    {
+      "name": "technique_id",
+      "relationship": false,
+      "label": "Technique",
+      "properties": [
+        "id"
+      ],
+      "kind": "unique",
+      "property_type": null
+    }
+  ],
   "theater": {
     "databases": {
       "neo4j": [
@@ -103,6 +204,39 @@
         ],
         "properties": [
           "name"
+        ],
+        "with_properties": []
+      },
+      "cluster_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Cluster"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "community_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Community"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "factcheck_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "FactCheck"
+        ],
+        "properties": [
+          "id"
         ],
         "with_properties": []
       },
@@ -171,11 +305,25 @@
           "id"
         ],
         "with_properties": []
+      },
+      "technique_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Technique"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
       }
     },
     "index_options": {
       "account_id": {},
       "analyst_name": {},
+      "cluster_id": {},
+      "community_id": {},
+      "factcheck_id": {},
       "finding_key": {},
       "narrative_id": {},
       "post_embedding": {
@@ -241,7 +389,8 @@
           }
         }
       },
-      "source_id": {}
+      "source_id": {},
+      "technique_id": {}
     },
     "graph_types": {},
     "current_graph_type": {

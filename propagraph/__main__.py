@@ -169,6 +169,16 @@ def show_live(res):
         print(f"  {bold('Same story, two languages')} ({r['similarity']}): {r['earlier_language']} -> {r['language']}")
         print(dim(f"    {r['earlier_outlet']}: {r['earlier_title'][:80]}"))
         print(dim(f"    {r['outlet']}: {r['title'][:80]}"))
+    if res.get("worldwide_factchecks"):
+        print()
+        print(dim("  Published fact-checks of this claim, worldwide (library of 12,000; meaning 0.8+ = same claim):"))
+        for m in res["worldwide_factchecks"][:5]:
+            print(f"  {m['verdict'][:20]:<20} {m['checker'][:22]:<22} {m['date']}  {dim(m['claim'][:70])}")
+    if res.get("outlet_history"):
+        print()
+        print(dim("  Outlets in this coverage (or that it links to) whose claims fact-checkers reviewed before:"))
+        for o in res["outlet_history"][:8]:
+            print(f"  {o['outlet']:<26} {o['claims']:>5} fact-checked claims by {o['checkers']} fact-checkers, latest {o['latest']}")
     print()
     print(dim("  Countries where the claim ran, and whether a fact-check was published there:"))
     for r in res["gaps"]:
@@ -192,6 +202,31 @@ def show_desk(res):
         print(f"  {r['analyst']:<16} {r['findings']:>3} findings  worked {r['worked_ms']:>4} ms  {state}{extra}")
     print()
     print(dim(f"  Findings from rejected reports in the graph: {res['rejected_findings_in_graph']}. Store: {res['store']}"))
+    print()
+
+
+def show_plan(node, depth=0):
+    act = node.get("actual") or {}
+    stats = f"rows {act.get('rows')}, {act.get('time_ms')} ms" if act else f"est. rows {node.get('estimated_rows')}"
+    print(f"  {'  ' * depth}{node['operator']:<22} {dim(stats)}  {dim((node.get('details') or '')[:70])}")
+    for child in node.get("children") or []:
+        show_plan(child, depth + 1)
+
+
+def show_factchecks(res):
+    if not res.get("available"):
+        print(res.get("reason"))
+        return
+    print()
+    head = "Fact-checked before." if res["fact_checked"] else "No published fact-check found for this exact claim."
+    print(bold(head) + dim(f"  (hybrid search: meaning + words over the fact-check library)"))
+    print()
+    for m in res["matches"]:
+        strong = (m["meaning"] or 0) >= 0.8
+        verdict = col(f"{m['verdict'][:24]:<24}", "31;1" if strong else "2")
+        print(f"  {verdict} {m['checker'][:22]:<22} {m['date']}  {dim('meaning ' + str(m['meaning']))}")
+        print(wrap(m["claim"][:220], "      "))
+        print(dim(f"      {m['url']}"))
     print()
 
 
@@ -224,8 +259,19 @@ def main(argv=None):
     p = sub.add_parser("desk", help="several analyst agents investigate at once (transactions)")
     p.add_argument("--keep", action="store_true", help="add to the existing desk/ store instead of rebuilding it")
     sub.add_parser("findings", help="list the findings filed on the investigation desk")
+    p = sub.add_parser("factcheck", help="has this claim been fact-checked anywhere? (12,000 real fact-checks)")
+    p.add_argument("claim")
+    p.add_argument("-k", type=int, default=5)
+    p = sub.add_parser("factchecks", help="build the fact-check library from the Data Commons ClaimReview feed")
+    p.add_argument("--build", metavar="FEED_JSON", help="path to a downloaded data.json")
+    p.add_argument("--download", action="store_true", help="download the feed first (about 200 MB)")
+    p.add_argument("--since", default="2025-01-01")
+    p = sub.add_parser("bench", help="scale benchmark: N copies of the demo world, every query timed")
+    p.add_argument("--copies", type=int, nargs="+", default=[1, 10, 50])
+    p.add_argument("--write", action="store_true", help="write docs/benchmark.md")
     p = sub.add_parser("cypher", help="run a read-only Cypher query")
     p.add_argument("query")
+    p.add_argument("--profile", action="store_true", help="show Relate's plan with measured rows and timings")
     sub.add_parser("export-web", help="write web/graph.json and web/queries.json from the store")
     p = sub.add_parser("live", help="check real news coverage of a claim via GDELT")
     p.add_argument("claim")
@@ -246,6 +292,34 @@ def main(argv=None):
     if a.cmd == "export-web":
         from .export import export_web
         print(export_web(a.store))
+        return
+    if a.cmd == "factcheck":
+        from .factchecks import search
+        res = search(a.claim, a.k)
+        if a.json:
+            print(json.dumps(res, indent=2, default=str))
+        else:
+            show_factchecks(res)
+        return
+    if a.cmd == "factchecks":
+        from . import factchecks as fc
+        feed = a.build
+        if a.download:
+            import urllib.request
+            feed = str(fc.ROOT / "data" / "claimreview.json")
+            print(f"Downloading {fc.FEED} ...")
+            urllib.request.urlretrieve(fc.FEED, feed)
+        if not feed:
+            sys.exit("Give --build path/to/data.json or --download.")
+        print(json.dumps(fc.build_library(feed, since=a.since), indent=2))
+        return
+    if a.cmd == "bench":
+        from . import bench
+        results = [bench.run(n) for n in a.copies]
+        md = bench.to_markdown(results)
+        print(md)
+        if a.write:
+            (bench.ROOT / "docs" / "benchmark.md").write_text(md, encoding="utf-8")
         return
     if a.cmd == "desk":
         from .desk import run_desk
@@ -298,7 +372,14 @@ def main(argv=None):
         elif a.cmd == "influence":
             res = q.influence(db)
         elif a.cmd == "cypher":
-            res = db.execute(a.query).data()
+            if a.profile:
+                cur = db.execute("PROFILE " + a.query)
+                rows = cur.data()
+                summary = cur.consume()
+                res = {"rows": rows[:20], "plan": summary.plan, "elapsed_ms": summary.elapsed_ms,
+                       "notifications": summary.notifications}
+            else:
+                res = db.execute(a.query).data()
     finally:
         db.close()
 
@@ -314,6 +395,16 @@ def main(argv=None):
         show_rings(res)
     elif a.cmd == "influence":
         show_influence(res)
+    elif a.cmd == "cypher" and a.profile:
+        show_rows(res["rows"])
+        print()
+        print(bold(f"Plan (PROFILE), {res['elapsed_ms']} ms total:"))
+        show_plan(res["plan"]["root"])
+        for n in res["notifications"]:
+            print(col(f"  {n.get('title')}: {n.get('description')}", "33"))
+            if n.get("remedy"):
+                print(dim(f"    remedy: {n['remedy']}"))
+        print()
     elif a.cmd == "stats":
         print(json.dumps(res, indent=2))
     else:

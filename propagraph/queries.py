@@ -4,7 +4,7 @@ from .embed import DIM, embed
 
 CYPHER = {
     "trace": """
-MATCH p = (start:Post {id: $post_id})-[:CITES]->*(root:Post)
+MATCH p = (start:Post {id: $post_id})-[:CITES]->{0,20}(root:Post)
 WHERE NOT (root)-[:CITES]->()
 WITH p ORDER BY length(p) DESC LIMIT 1
 UNWIND range(0, length(p)) AS i
@@ -44,13 +44,11 @@ RETURN c.name AS community, c.region AS region, exposed, reached, reached > 0 AS
 ORDER BY fact_check_arrived, exposed DESC
 """.strip(),
     "clusters": """
-MATCH (c:Cluster)<-[:IN_CLUSTER]-(a:Account)
-OPTIONAL MATCH (a)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
-OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)
+MATCH (c:Cluster)
 RETURN c.id AS cluster, c.coordinated AS coordinated, c.size AS size, c.density AS density,
        c.median_minutes AS median_minutes, toString(c.created_first) AS created_first,
        toString(c.created_last) AS created_last, c.created_span_days AS created_span_days,
-       count(DISTINCT n) AS narratives, count(DISTINCT p) AS posts_boosted, collect(DISTINCT m.name) AS communities
+       c.narratives AS narratives, c.posts_boosted AS posts_boosted, c.communities AS communities
 ORDER BY coordinated DESC, size DESC
 """.strip(),
     "cluster_members": """
@@ -58,6 +56,12 @@ MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster {id: $cluster_id})
 OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)
 RETURN a.handle AS account, toString(date(a.created)) AS created, m.name AS community
 ORDER BY created
+""".strip(),
+    "all_cluster_members": """
+MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster)
+OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)
+RETURN c.id AS cluster, a.handle AS account, toString(date(a.created)) AS created, m.name AS community
+ORDER BY cluster, created
 """.strip(),
     "influence": """
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
@@ -170,8 +174,11 @@ def gaps(db, narrative_id: str) -> dict:
 def rings(db) -> dict:
     """Coordination clusters found by network analysis (see analysis.py), with their members."""
     clusters = db.execute(CYPHER["clusters"]).data()
+    members = {}
+    for m in db.execute(CYPHER["all_cluster_members"]).data():   # one query, not one per cluster
+        members.setdefault(m.pop("cluster"), []).append(m)
     for c in clusters:
-        c["members"] = db.execute(CYPHER["cluster_members"], {"cluster_id": c["cluster"]}).data()
+        c["members"] = members.get(c["cluster"], [])
     rule = db.execute(CYPHER["rings_rule"]).data()
     flagged = sum(c["size"] for c in clusters if c["coordinated"])
     return {"clusters": clusters, "coordinated_accounts": flagged, "fixed_rule_would_flag": len(rule)}

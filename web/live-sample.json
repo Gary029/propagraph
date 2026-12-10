@@ -2,8 +2,8 @@
  "claim": "vaccine autism",
  "lang": null,
  "timespan": "4weeks",
- "fetched": "2026-12-10T15:24:55",
- "pages_read": 83,
+ "fetched": "2026-12-10T16:20:39",
+ "pages_read": 84,
  "multilingual_model": true,
  "on_topic": [
   "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/",
@@ -12,6 +12,7 @@
   "https://www.cidrap.umn.edu/childhood-vaccines/return-endemic-measles-likely-harbinger-future-crises",
   "https://www.naturalnews.com/2026-11-23-florida-medicaid-data-study-health-correlates-vaccination.html",
   "https://www.capitalgazette.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
+  "http://www.thegazette.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_ffc593c2-a033-57bf-bb16-52343fef159b.html",
   "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/",
   "http://www.stardem.com/ap/nation/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_d5d60ac8-3b02-5da0-968a-561b7dfb4587.html",
   "https://www.gjsentinel.com/opinion/columns/an-open-message-to-grand-valley-moms-and-dads/article_a58a6f51-04f0-49b8-960d-91c590895670.html",
@@ -82,8 +83,7 @@
   "https://www.rentonreporter.com/2026/12/01/born-before-1968-you-may-need-a-new-dose-of-the-measles-vaccine/",
   "https://www.kcra.com/article/measles-risk-born-1989-health/74567472",
   "https://www.koco.com/article/measles-risk-born-1989-health/74567472",
-  "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/",
-  "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination"
+  "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/"
  ],
  "match_info": {
   "https://truthout.org/articles/the-us-has-officially-lost-its-measles-elimination-status/": [
@@ -109,6 +109,10 @@
   "https://www.capitalgazette.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
    "words",
    0.119
+  ],
+  "http://www.thegazette.com/news/national/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/article_ffc593c2-a033-57bf-bb16-52343fef159b.html": [
+   "words",
+   0.133
   ],
   "https://www.pressdemocrat.com/2026/11/24/cdc-director-erica-schwartz-scrutiny/": [
    "words",
@@ -172,7 +176,7 @@
   ],
   "https://foxbaltimore.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.404
+   0.411
   ],
   "https://cnycentral.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -184,7 +188,7 @@
   ],
   "https://fox42kptm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.411
+   0.407
   ],
   "https://newschannel9.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -216,7 +220,7 @@
   ],
   "https://wgme.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.403
+   0.409
   ],
   "https://cbs6albany.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -232,7 +236,7 @@
   ],
   "https://nebraska.tv/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.406
   ],
   "https://www.wdio.com/ap-top-news/cdc-director-draws-doubts-from-employees-and-ire-from-legislators/": [
    "words",
@@ -244,7 +248,7 @@
   ],
   "https://wcti12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.403
+   0.409
   ],
   "https://ktul.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -276,7 +280,7 @@
   ],
   "https://turnto10.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.404
   ],
   "https://foxrochester.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -292,7 +296,7 @@
   ],
   "https://weartv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.408
   ],
   "https://nbcmontana.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -300,11 +304,11 @@
   ],
   "https://ktxs.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.407
   ],
   "https://fox23maine.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.403
+   0.405
   ],
   "https://kval.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -320,7 +324,7 @@
   ],
   "https://upnorthlive.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.406
   ],
   "https://abc7amarillo.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -332,27 +336,27 @@
   ],
   "https://abc6onyourside.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.411
   ],
   "https://kfdm.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.399
+   0.4
   ],
   "https://13wham.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.423
+   0.405
   ],
   "https://myfox28columbus.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.405
+   0.411
   ],
   "https://kfoxtv.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.406
   ],
   "https://bakersfieldnow.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.407
+   0.408
   ],
   "https://cbs12.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -364,7 +368,7 @@
   ],
   "https://fox17.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
-   0.41
+   0.407
   ],
   "https://news4sanantonio.com/news/nation-world/long-way-to-go-partisan-divide-shadows-childhood-vaccine-support-gallup-poll-finds": [
    "words",
@@ -393,10 +397,6 @@
   "https://www.altoonamirror.com/news/local-news/2026/12/measles-return-not-to-be-taken-lightly/": [
    "words",
    0.32
-  ],
-  "https://www.dglobe.com/news/local/worthington-pediatrician-public-health-officials-urge-measles-vaccination": [
-   "words",
-   0.411
   ]
  },
  "articles": [
@@ -1329,6 +1329,7 @@
    "art-005",
    "art-007",
    "art-008",
+   "art-009",
    "art-010",
    "art-012",
    "art-013",
@@ -1399,8 +1400,7 @@
    "art-088",
    "art-089",
    "art-090",
-   "art-091",
-   "art-092"
+   "art-091"
   ],
   "cites": [],
   "links_to": [
@@ -2030,6 +2030,30 @@
    },
    {
     "from": "art-008",
+    "domain": "apfj.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-009",
+    "domain": "apnews.com",
+    "links": 15,
+    "type": "linked"
+   },
+   {
+    "from": "art-009",
+    "domain": "annenbergpublicpolicycenter.org",
+    "links": 1,
+    "type": "linked"
+   },
+   {
+    "from": "art-009",
+    "domain": "ap.org",
+    "links": 2,
+    "type": "linked"
+   },
+   {
+    "from": "art-009",
     "domain": "apfj.org",
     "links": 1,
     "type": "linked"
@@ -4237,6 +4261,145 @@
     "type": "linked"
    }
   ],
-  "same_story": []
+  "same_story": [],
+  "worldwide_factchecks": [
+   {
+    "claim": "Aluminum in vaccines cause autism",
+    "verdict": "False",
+    "date": "2025-10-17",
+    "url": "https://www.br.de/nachrichten/wissen/autismus-mythen-ueber-aluminium-und-paracetamol-ein-faktenfuchs,UzDduez",
+    "checker": "BR24 Faktenfuchs",
+    "fused": 0.03202,
+    "meaning": 0.888,
+    "words": 4.265,
+    "appeared_on": []
+   },
+   {
+    "claim": "Childhood vaccinations are linked to an increase in autism cases in India",
+    "verdict": "The user's claim is false.",
+    "date": "2025-10-30",
+    "url": "https://medicaldialogues.in/fact-check/fact-check-zohos-sridhar-vembus-claim-that-childhood-vaccines-are-linked-to-rising-autism-rates-is-false-157691",
+    "checker": "Medical Dialogues",
+    "fused": 0.03016,
+    "meaning": 0.899,
+    "words": 3.521,
+    "appeared_on": [
+     "x.com"
+    ]
+   },
+   {
+    "claim": "Autism has increased as we \"add progressively more and more vaccines.\"",
+    "verdict": "Misleading",
+    "date": "2026-08-11",
+    "url": "https://www.factcheck.org/2026/08/trump-and-rfk-jr-repeat-false-and-misleading-vaccine-claims/",
+    "checker": "FactCheck.org",
+    "fused": 0.02963,
+    "meaning": 0.846,
+    "words": 3.611,
+    "appeared_on": [
+     "rollcall.com"
+    ]
+   },
+   {
+    "claim": "There is an “epidemic” of autism that must be due to an “environmental toxin.”",
+    "verdict": "Unsupported",
+    "date": "2025-04-28",
+    "url": "https://www.factcheck.org/2025/04/rfk-jr-misleads-on-autism-prevalence-causes/",
+    "checker": "FactCheck.org",
+    "fused": 0.02742,
+    "meaning": 0.81,
+    "words": 3.353,
+    "appeared_on": [
+     "rev.com"
+    ]
+   },
+   {
+    "claim": "ワクチンで自閉症の発生率が増加？",
+    "verdict": "誤り",
+    "date": "2025-02-03",
+    "url": "https://www.factcheckcenter.jp/fact-check/health/false-vaccines-increase-autism/",
+    "checker": "日本ファクトチェックセンター",
+    "fused": 0.01639,
+    "meaning": 0.923,
+    "words": null,
+    "appeared_on": [
+     "x.com"
+    ]
+   }
+  ],
+  "fact_checked": true,
+  "outlet_history": [
+   {
+    "outlet": "youtu.be",
+    "claims": 27,
+    "checkers": 5,
+    "verdicts": [
+     "Фейк. Германия отказалась поставлять Украине оружие дальнего боя.",
+     "不正確",
+     "У Гренландии мало шансов на победу в случае войны с США, так как оборонный бюдже",
+     "Беларусь не первая страна, где появились криптобиржи и законодательство для регу"
+    ],
+    "latest": "2026-03-17"
+   },
+   {
+    "outlet": "c-span.org",
+    "claims": 6,
+    "checkers": 1,
+    "verdicts": [
+     "False",
+     "Mostly True",
+     "Pants on Fire",
+     "Mostly False"
+    ],
+    "latest": "2025-10-09"
+   },
+   {
+    "outlet": "nbcnews.com",
+    "claims": 3,
+    "checkers": 1,
+    "verdicts": [
+     "Mostly False",
+     "Half True",
+     "Mostly True"
+    ],
+    "latest": "2026-04-14"
+   },
+   {
+    "outlet": "cdc.gov",
+    "claims": 1,
+    "checkers": 1,
+    "verdicts": [
+     "Misleading"
+    ],
+    "latest": "2025-07-10"
+   },
+   {
+    "outlet": "nytimes.com",
+    "claims": 1,
+    "checkers": 1,
+    "verdicts": [
+     "Geen bewijs"
+    ],
+    "latest": "2025-09-01"
+   },
+   {
+    "outlet": "video.twimg.com",
+    "claims": 1,
+    "checkers": 1,
+    "verdicts": [
+     "誤り"
+    ],
+    "latest": "2025-01-17"
+   },
+   {
+    "outlet": "yahoo.com",
+    "claims": 1,
+    "checkers": 1,
+    "verdicts": [
+     "Onwaar"
+    ],
+    "latest": "2025-10-01"
+   }
+  ]
  }
 }

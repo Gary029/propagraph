@@ -32,17 +32,17 @@ sans for labels, double rules under the masthead. Colour appears only where it c
 | Style | Family | Size / line | Weight |
 | --- | --- | --- | --- |
 | Nameplate | UnifrakturMaguntia | 88 / 1 | 400 |
-| Headline | Playfair Display | 52 / 1.04 | 900 |
-| Deck | Playfair Display italic | 21 / 1.4 | 400 |
+| Headline | Bodoni Moda (opsz fixed at 28 so hairlines survive on screen) | 54 / 1.02 | 900 |
+| Deck | Bodoni Moda italic (opsz 18) | 21 / 1.42 | 400 |
 | Body | Libre Caslon Text | 16 / 1.6 | 400 |
-| Kicker, labels, section bar | Libre Franklin, uppercase, 1.2–1.6 tracking | 11–13 | 700–800 |
-| Cypher | IBM Plex Mono | 13 / 1.6 | 400 |
+| Labels, bylines, section bar | Libre Franklin, uppercase, 1.2–1.6 tracking | 11–13 | 700–800 |
+| Cypher (Archive Room) | Courier Prime, a typewriter face | 13 / 1.6 | 400 |
 
 ## 4. Components
 
 - **Masthead**: two ear boxes, centred nameplate, dateline strip (volume, today's date, motto), double rule.
 - **Section bar**: uppercase labels separated by hairlines; the active one is underlined.
-- **Story**: red kicker, headline written from the query result, italic deck, byline strip.
+- **Story**: headline written from the query result, italic deck, byline strip that carries the desk and section (no kicker labels above headlines).
 - **Route map**: the trace as a printed line diagram, origin in red.
 - **Dispatch**: one hop of the chain in a three-column flow; origin gets a red top rule.
 - **Pull quote**: heavy top rule, italic serif, the first technique added along the chain.
@@ -62,11 +62,20 @@ two below 900px, one below 640px.
 The sheet has one soft shadow to lift it off the desk. Nothing inside the sheet has a shadow;
 boxes use a double border instead.
 
+## 6b. Motion
+
+Motion tokens and snippets from transitions.dev: section panels rise in (panel reveal), the active-section
+rule slides (tabs sliding), the front-page story and the live desk set in with a stagger (texts reveal),
+the route map draws itself, Cypher drawers open as accordions. No bounce easing, no gradient text; every
+effect has a `prefers-reduced-motion` alternative.
+
 ## 7. Do and don't
 
 - Do write headlines from the data ("in Nine Days"), never generic titles.
 - Do show the Cypher under every story.
 - Don't use colour for decoration.
+- Don't put a kicker or eyebrow label above a headline; work the information into the byline.
+- Keep prose under about 70 characters a line (`max-width: 58ch` in Libre Caslon).
 - Don't name a person as a propagandist; tag sources by type only.
 
 ## 8. Responsive
@@ -75,6 +84,6 @@ Ears hide below 900px; nameplate shrinks to 44px on phones; the 3D plate drops t
 
 ## 9. Agent prompt guide
 
-"Broadsheet newspaper page: newsprint background, blackletter nameplate, Playfair Display headlines,
+"Broadsheet newspaper page: newsprint background, blackletter nameplate, Bodoni Moda headlines (opsz 28),
 Libre Caslon body, Libre Franklin uppercase labels, double rules, multi-column stories. Red only for
 the origin of a claim. Each result is a story with a data-driven headline and the Cypher underneath."
