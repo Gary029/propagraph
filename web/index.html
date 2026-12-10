@@ -58,7 +58,8 @@
 
     <section id="tab-network" role="tabpanel" aria-labelledby="tab-btn-network" tabindex="0" class="panel t-panel-slide" hidden data-open="false">
       <h2 class="headline">Inside the Web That Carried the Claim</h2>
-      <p class="deck">Every post, citation, community and fast-boosting account behind one narrative. Drag to turn, scroll to zoom, click to read.</p>
+      <p class="deck">Who carried the claim, and who never heard the correction.</p>
+      <p class="net-what"><b>What this is for:</b> a fact-checker has one correction and limited reach. This shows which communities still believe the claim (black), so the correction goes there first. Drag to turn, scroll to zoom, click any sphere.</p>
       <div class="assign">
         <label for="net-narrative">Narrative</label>
         <select id="net-narrative"></select>
@@ -66,15 +67,13 @@
       </div>
       <figure class="plate">
         <div id="net-3d" class="net-3d" aria-label="3D network of the narrative"></div>
-        <figcaption>
-          <span class="key"><i class="dot origin"></i>Origin and the laundering path (red thread)</span>
-          <span class="key"><i class="dot anonymous"></i>Anonymous</span>
-          <span class="key"><i class="dot fringe"></i>Fringe site</span>
-          <span class="key"><i class="dot influencer"></i>Influencer</span>
-          <span class="key"><i class="dot mainstream"></i>Mainstream</span>
-          <span class="key"><i class="sq reached"></i>Community reached by the fact-check</span>
-          <span class="key"><i class="sq missed"></i>Community the fact-check never reached</span>
-          <span class="key"><i class="dot ring"></i>Amplifier account</span>
+        <figcaption class="net-key">
+          <span class="key"><i class="dot fringe"></i><b>Small sphere</b> one post, coloured by its kind of source; bigger means a bigger audience</span>
+          <span class="key"><i class="dot origin"></i><b>Red sphere and thread</b> where the claim began, and the path it took to the headline</span>
+          <span class="key"><i class="sq missed"></i><b>Large black sphere</b> a community that shared the claim and never got the fact-check: where a correction is still needed</span>
+          <span class="key"><i class="sq reached"></i><b>Large green sphere</b> a community the fact-check did reach</span>
+          <span class="key"><i class="dot ring"></i><b>Pink speck</b> an account in the coordinated ring (tick "Show the amplifier ring")</span>
+          <span class="key"><i class="ln"></i><b>Line</b> a citation, a community sharing a post, or a ring account boosting it</span>
         </figcaption>
       </figure>
       <div id="net-caption" class="net-caption"></div>
@@ -138,7 +137,11 @@ ORDER BY posts DESC</textarea>
             <option value="1week">1 week</option><option value="2weeks">2 weeks</option><option value="4weeks" selected>4 weeks</option>
           </select>
           <button class="btn" id="run-live">Check the wires</button>
-          <button class="btn btn-ghost" id="run-live-sample">Open the saved edition</button>
+        </div>
+        <div class="assign saved-row">
+          <label for="live-edition">Or open a saved edition</label>
+          <select id="live-edition"><option value="">Loading&hellip;</option></select>
+          <button class="btn btn-ghost" id="run-live-sample">Open</button>
         </div>
       </div>
       <div class="box warn">

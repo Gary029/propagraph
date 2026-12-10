@@ -98,7 +98,32 @@ def export_web(store=DEFAULT_STORE) -> str:
     from .live import LIVE_DIR
     samples = sorted(LIVE_DIR.glob("*.json"), key=lambda f: f.stat().st_mtime) if LIVE_DIR.exists() else []
     if samples:
-        (WEB / "live-sample.json").write_text(samples[-1].read_text(encoding="utf-8"), encoding="utf-8")
+        export_editions(samples)
     n = sum(len(v) for v in nodes.values())
     m = sum(len(v) for v in rels.values())
     return f"Wrote web/graph.json ({n} nodes, {m} relationships) and web/queries.json"
+
+
+def export_editions(samples: list) -> None:
+    """Every saved live check becomes a web edition (web/editions/<slug>.json) plus an index for the picker.
+    Outlet names are read back from each check's own .rl store, so older saves gain them too."""
+    from .store import connect
+    out = WEB / "editions"
+    out.mkdir(exist_ok=True)
+    index = []
+    for f in reversed(samples):                       # newest first
+        d = json.loads(f.read_text(encoding="utf-8"))
+        store = f.with_suffix(".rl")
+        if store.exists():
+            db = connect(store, read_only=True)
+            names = {r["d"]: r["n"] for r in db.execute(
+                "MATCH (s:Source) WHERE s.name IS NOT NULL AND s.name <> s.id RETURN s.id AS d, s.name AS n").data()}
+            d.setdefault("derived", {}).setdefault("outlet_names", {}).update(names)
+            outlets = db.execute("MATCH (s:Source)-[:PUBLISHED]->(:Post) RETURN count(DISTINCT s) AS n").data()[0]["n"]
+            articles = db.execute("MATCH (p:Post) RETURN count(p) AS n").data()[0]["n"]
+        else:
+            outlets = articles = None
+        (out / f"{f.stem}.json").write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
+        index.append({"slug": f.stem, "claim": d["claim"], "fetched": d["fetched"], "articles": articles, "outlets": outlets})
+    (out / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    (WEB / "live-sample.json").write_text((out / f"{index[0]['slug']}.json").read_text(encoding="utf-8"), encoding="utf-8")

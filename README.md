@@ -431,13 +431,13 @@ The web view is a newspaper, *The Propagraph*, with Relate running inside the pa
 
 | Section | What it shows |
 | --- | --- |
-| Front Page | The trace of a headline back to its origin, written up as a story |
-| The Network | A 3D plate of every post, citation and community for one narrative, the laundering path as a red thread, and the PageRank hubs |
+| Front Page | The trace of a headline back to its origin, written up as a story, with the chain in interactive 3D: time left to right, one row per kind of source, sphere size = audience. **Play the chain** walks hop by hop with what each step did |
+| The Network | Who carried the claim and who never heard the correction: posts, citations and communities in 3D (black = a community the fact-check never reached), plus the PageRank hubs |
 | Claim Check | Paste any text: word hashing, or the multilingual AI model in the browser |
 | Corrections | Which communities never saw the fact-check |
 | The Amplifiers | Coordination clusters from network analysis, coordinated vs organic |
 | Archive Room | A live Cypher console over the whole graph |
-| Live Desk | Real coverage from GDELT in a second in-page Relate graph; replays the saved CLI check with its citations |
+| Live Desk | Real coverage from GDELT in a second in-page Relate graph. Saved editions (e.g. "election fraud": BBC, Al Jazeera, NBC News and more) replay instantly, with outlets' own names read from their pages |
 
 Every section prints the Cypher that produced it.
 

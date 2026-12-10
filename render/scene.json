@@ -8,13 +8,6 @@
    "day": 0.0
   },
   {
-   "id": "post-020",
-   "type": "fringe",
-   "source": "Veridia Patriot Daily",
-   "published": "2026-11-03T14:28:00Z",
-   "day": 0.771
-  },
-  {
    "id": "post-003",
    "type": "fringe",
    "source": "Veridia Patriot Daily",
@@ -22,39 +15,11 @@
    "day": 0.897
   },
   {
-   "id": "post-007",
-   "type": "fringe",
-   "source": "Citizen Watch Veridia",
-   "published": "2026-11-04T14:18:00Z",
-   "day": 1.764
-  },
-  {
-   "id": "post-019",
-   "type": "fringe",
-   "source": "True North Courier",
-   "published": "2026-11-04T14:28:00Z",
-   "day": 1.771
-  },
-  {
-   "id": "post-017",
-   "type": "fringe",
-   "source": "Daily Sentinel Online",
-   "published": "2026-11-04T15:39:00Z",
-   "day": 1.82
-  },
-  {
    "id": "post-014",
    "type": "fringe",
    "source": "Citizen Watch Veridia",
    "published": "2026-11-04T19:51:00Z",
    "day": 1.995
-  },
-  {
-   "id": "post-013",
-   "type": "fringe",
-   "source": "Daily Sentinel Online",
-   "published": "2026-11-04T20:43:00Z",
-   "day": 2.031
   },
   {
    "id": "post-008",
@@ -71,18 +36,18 @@
    "day": 2.825
   },
   {
+   "id": "post-007",
+   "type": "fringe",
+   "source": "Citizen Watch Veridia",
+   "published": "2026-11-05T16:32:00Z",
+   "day": 2.857
+  },
+  {
    "id": "post-021",
    "type": "fringe",
    "source": "The Awake Times",
    "published": "2026-11-06T19:09:00Z",
    "day": 3.966
-  },
-  {
-   "id": "post-011",
-   "type": "fringe",
-   "source": "Heartland Herald Web",
-   "published": "2026-11-07T12:34:00Z",
-   "day": 4.692
   },
   {
    "id": "post-005",
@@ -92,11 +57,18 @@
    "day": 4.716
   },
   {
-   "id": "post-016",
+   "id": "post-011",
    "type": "fringe",
-   "source": "Northstar Report",
-   "published": "2026-11-07T14:44:00Z",
-   "day": 4.782
+   "source": "Heartland Herald Web",
+   "published": "2026-11-07T13:59:00Z",
+   "day": 4.751
+  },
+  {
+   "id": "post-019",
+   "type": "fringe",
+   "source": "True North Courier",
+   "published": "2026-11-07T14:57:00Z",
+   "day": 4.791
   },
   {
    "id": "post-018",
@@ -111,6 +83,13 @@
    "source": "Veridia Patriot Daily",
    "published": "2026-11-07T16:00:00Z",
    "day": 4.835
+  },
+  {
+   "id": "post-016",
+   "type": "fringe",
+   "source": "Northstar Report",
+   "published": "2026-11-07T16:55:00Z",
+   "day": 4.873
   },
   {
    "id": "post-031",
@@ -134,13 +113,6 @@
    "day": 5.047
   },
   {
-   "id": "post-024",
-   "type": "influencer",
-   "source": "@studentvoice",
-   "published": "2026-11-07T21:29:00Z",
-   "day": 5.063
-  },
-  {
    "id": "post-012",
    "type": "fringe",
    "source": "Veridia Patriot Daily",
@@ -148,11 +120,11 @@
    "day": 5.674
   },
   {
-   "id": "post-015",
-   "type": "fringe",
-   "source": "The Awake Times",
-   "published": "2026-11-08T15:31:00Z",
-   "day": 5.815
+   "id": "post-024",
+   "type": "influencer",
+   "source": "@studentvoice",
+   "published": "2026-11-08T13:11:00Z",
+   "day": 5.717
   },
   {
    "id": "post-030",
@@ -174,6 +146,34 @@
    "source": "Citizen Watch Veridia",
    "published": "2026-11-08T17:50:00Z",
    "day": 5.911
+  },
+  {
+   "id": "post-013",
+   "type": "fringe",
+   "source": "Daily Sentinel Online",
+   "published": "2026-11-08T18:42:00Z",
+   "day": 5.947
+  },
+  {
+   "id": "post-015",
+   "type": "fringe",
+   "source": "The Awake Times",
+   "published": "2026-11-08T18:44:00Z",
+   "day": 5.949
+  },
+  {
+   "id": "post-017",
+   "type": "fringe",
+   "source": "Daily Sentinel Online",
+   "published": "2026-11-08T19:40:00Z",
+   "day": 5.987
+  },
+  {
+   "id": "post-020",
+   "type": "fringe",
+   "source": "Veridia Patriot Daily",
+   "published": "2026-11-08T19:41:00Z",
+   "day": 5.988
   },
   {
    "id": "post-006",

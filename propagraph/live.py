@@ -52,12 +52,12 @@ LIVE_SCHEMA = [
 LIVE_LOADS = {
     "narrative": "CREATE (:Narrative {id: $id, summary: $summary, fetched: $fetched, timespan: $timespan})",
     "sources": "UNWIND $rows AS r MERGE (s:Source {id: r.domain}) "
-               "ON CREATE SET s.name = r.domain, s.type = r.type, s.country = r.country "
+               "ON CREATE SET s.name = coalesce(r.name, r.domain), s.type = r.type, s.country = r.country "
                "MERGE (c:Country {name: r.country}) MERGE (s)-[:IN_COUNTRY]->(c)",
     "posts": f"UNWIND $rows AS r MATCH (s:Source {{id: r.domain}}), (n:Narrative) "
              f"CREATE (p:Post {{id: r.id, title: r.title, url: r.url, published: datetime(r.published), "
              f"language: r.language, matched_by: r.matched_by, relevance: r.relevance, "
-             f"embedding: vector(r.embedding, {DIM}, FLOAT32)}}) "
+             f"embedding: CASE WHEN r.embedding IS NULL THEN null ELSE vector(r.embedding, {DIM}, FLOAT32) END}}) "
              f"CREATE (s)-[:PUBLISHED]->(p) CREATE (p)-[:EXPRESSES]->(n)",
     "factchecks": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) "
                   "CREATE (f:FactCheck {id: r.id, title: r.title, url: r.url, published: datetime(r.published), "
@@ -215,8 +215,13 @@ class _Links(HTMLParser):
         self.hrefs = []
         self.text = []
         self.in_p = 0
+        self.site_name = None
 
     def handle_starttag(self, tag, attrs):
+        if tag == "meta" and not self.site_name:
+            a = dict(attrs)
+            if (a.get("property") or a.get("name") or "").lower() in ("og:site_name", "application-name"):
+                self.site_name = a.get("content")
         if tag == "p":
             self.in_p += 1
         elif tag == "a" and self.in_p:
@@ -301,7 +306,19 @@ def read_page(url: str, timeout: int = 12) -> dict | None:
         if not h or h == own or h.endswith("." + own) or own.endswith("." + h) or SKIP_LINK_DOMAINS.search(h):
             continue
         out.append(absu)
-    return {"links": sorted(set(out)), "text": " ".join(parser.text)}
+    return {"links": sorted(set(out)), "text": " ".join(parser.text), "site_name": site_name(parser.site_name, own)}
+
+
+def site_name(raw, domain: str) -> str | None:
+    """The outlet's own published name (og:site_name), cleaned; None when missing or not a plausible name."""
+    if not raw:
+        return None
+    name = re.sub(r"\s+", " ", "".join(ch for ch in str(raw) if ch.isprintable())).strip()
+    if not 2 <= len(name) <= 48 or name.lower() in ("home", "news", "website", "wordpress", "index"):
+        return None
+    if name.islower() and " " not in name:      # "bostonherald": just the address again, less clear than the domain
+        return None
+    return name
 
 
 def fetch_pages(urls: list[str], workers: int = 8) -> dict:
@@ -424,15 +441,19 @@ def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set
         seen.add(a["url"])
         fc = is_factcheck(a)
         dom = (a.get("domain") or "unknown").lower()
-        sources.setdefault(dom, {"domain": dom, "type": "factcheck" if fc else "outlet",
-                                 "country": a.get("sourcecountry") or "Unknown"})
+        src = sources.setdefault(dom, {"domain": dom, "name": None, "type": "factcheck" if fc else "outlet",
+                                       "country": a.get("sourcecountry") or "Unknown"})
+        page = (pages or {}).get(a["url"])
+        if page and page.get("site_name") and not src["name"]:
+            src["name"] = page["site_name"]
         row = {"id": f"art-{i + 1:03d}", "title": (a.get("title") or "").strip(), "url": a["url"],
                "published": gdelt_time(a["seendate"]), "language": a.get("language") or "Unknown",
                "domain": dom, "matched_by": by, "relevance": None if score is None else round(float(score), 3)}
         if fc:
             fcs.append(row)
         else:
-            row["embedding"] = embed(row["title"])
+            vec = embed(row["title"])
+            row["embedding"] = vec if any(vec) else None   # an empty or symbol-only headline has no word vector
             posts.append(row)
     return {"sources": list(sources.values()), "posts": posts, "factchecks": fcs}
 
@@ -530,6 +551,8 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, art
         derived["fact_checked"] = found["fact_checked"]
         derived["outlet_history"] = fc.outlet_history([s["domain"] for s in data["sources"]] +
                                                       [r["domain"] for r in derived["links_to"]])
+    # outlets' own published names (og:site_name), so a replay can show "BBC News" rather than bbc.com
+    derived["outlet_names"] = {src["domain"]: src["name"] for src in data["sources"] if src.get("name")}
     kept = data["posts"] + data["factchecks"]
     (LIVE_DIR / f"{slug}.json").write_text(json.dumps(
         {"claim": query, "lang": lang, "timespan": timespan, "fetched": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -563,3 +586,15 @@ def report(path: Path) -> dict:
     out["summary"] = out["summary"][0] if out["summary"] else None
     out["store"] = str(path)
     return out
+
+
+def refresh_names(path: Path) -> int:
+    """For a saved check: read each outlet's own published name from one of its article pages and store it."""
+    from .store import connect
+    db = connect(path)
+    rows = db.execute("MATCH (s:Source)-[:PUBLISHED]->(p:Post) "
+                      "WITH s, head(collect(p.url)) AS url RETURN s.id AS domain, url").data()
+    pages = fetch_pages([r["url"] for r in rows])
+    names = [{"domain": r["domain"], "name": (pages.get(r["url"]) or {}).get("site_name") or r["domain"]} for r in rows]
+    db.execute("UNWIND $rows AS r MATCH (s:Source {id: r.domain}) SET s.name = r.name", {"rows": names}).consume()
+    return sum(n["name"] != n["domain"] for n in names)

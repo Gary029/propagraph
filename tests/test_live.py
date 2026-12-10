@@ -83,3 +83,17 @@ def test_build_and_report(live_dir):
 def test_no_on_topic_headlines_is_an_error(live_dir):
     with pytest.raises(ValueError):
         live.build_live("vaccine autism", articles=ARTICLES[4:5], links={})
+
+
+def test_outlet_name_comes_from_the_page():
+    from propagraph.live import _Links, site_name
+    p = _Links()
+    p.feed('<head><meta property="og:site_name" content="BBC News"></head><p>Text <a href="https://x.org/a">x</a></p>')
+    assert site_name(p.site_name, "bbc.com") == "BBC News"
+    assert site_name("Home", "x.com") is None and site_name("x" * 80, "x.com") is None
+
+
+def test_headline_without_words_has_no_vector():
+    from propagraph.live import shape
+    data = shape([{"url": "https://a.com/1", "title": "!!!", "seendate": "20261201T000000Z", "domain": "a.com"}])
+    assert data["posts"][0]["embedding"] is None

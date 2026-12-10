@@ -63,3 +63,9 @@ def test_committed_store_is_valid():
         assert conn.execute("MATCH (p:Post) WHERE p.semantic IS NOT NULL RETURN count(p) AS n").single()["n"] == 200
     finally:
         conn.close()
+
+
+def test_no_post_cites_a_later_post(db):
+    """A copy cannot come before its source: every CITES points back in time."""
+    bad = db.execute("MATCH (a:Post)-[:CITES]->(b:Post) WHERE a.published <= b.published RETURN count(*) AS n").data()[0]["n"]
+    assert bad == 0

@@ -17,7 +17,7 @@ from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parent
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-OUT = argv[0] if argv else str(ROOT.parent / "docs" / "chain-render.png")
+OUT = str(Path(argv[0]).resolve()) if argv else str(ROOT.parent / "docs" / "chain-render.png")  # absolute: Blender reads relative paths from the drive root
 W, H = (int(argv[1]), int(argv[2])) if len(argv) >= 3 else (1920, 1080)
 data = json.loads((ROOT / "scene.json").read_text(encoding="utf-8"))
 

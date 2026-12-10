@@ -306,6 +306,8 @@ def main(argv=None):
     p.add_argument("--lang", default=None, help="GDELT source language, e.g. english or indonesian")
     p.add_argument("--timespan", default="4weeks", help="GDELT timespan, e.g. 1week, 4weeks")
     p.add_argument("--saved", action="store_true", help="show the saved live/<claim>.rl instead of asking GDELT")
+    p.add_argument("--refresh-names", action="store_true",
+                   help="read outlets' own names (og:site_name) from the saved check's article pages")
     p = sub.add_parser("web", help="serve the browser view")
     p.add_argument("--port", type=int, default=8077)
     a = ap.parse_args(argv)
@@ -434,6 +436,11 @@ def main(argv=None):
     if a.cmd == "live":
         from .live import build_live, report
         try:
+            if a.refresh_names:
+                from .live import LIVE_DIR, refresh_names, slugify
+                n = refresh_names(LIVE_DIR / f"{slugify(a.claim + (' ' + a.lang if a.lang else ''))}.rl")
+                print(f"Outlet names read from article pages: {n}")
+                return
             if a.saved:
                 from .live import LIVE_DIR, slugify
                 path = LIVE_DIR / f"{slugify(a.claim + (' ' + a.lang if a.lang else ''))}.rl"

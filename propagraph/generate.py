@@ -243,13 +243,20 @@ def build_dataset(seed: int = SEED) -> dict:
         start = T0 + timedelta(days=ni * 4, hours=rng.randint(0, 5))
         posts_by_layer = {"anonymous": [], "fringe": [], "influencer": [], "mainstream": []}
         hero = ni == 0
+        posted = {}
 
         def mk(layer, day, techs, cites, pid=None, source=None):
             src = source or rng.choice(src_by_type[layer])
             when = start + timedelta(days=day, minutes=rng.randint(0, 600))
+            # A post can only cite what already exists: if the drawn time falls before a cited post, publish
+            # 40-130 minutes after it instead (no extra random draws, so every other value stays the same).
+            for c in cites:
+                if when <= posted[c["id"]]:
+                    when = posted[c["id"]] + timedelta(minutes=40 + len(posted) % 91)
             claim = rng.choice(nar["claims"])
             p = new_post(compose(claim, techs, layer), rng.choice(nar["titles"]), when, src, nar["id"],
                          layer, techs, pid)
+            posted[p["id"]] = when
             for c in cites:
                 ds["cites"].append((p["id"], c["id"]))
             posts_by_layer[layer].append(p)

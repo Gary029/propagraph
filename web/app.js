@@ -111,10 +111,17 @@ function doTrace() {
     let h = `<h2 class="headline">From ${ORIGIN_PHRASE[origin.source_type] ?? "Nowhere"} to ${esc(top.source)} in ${cap(word(days))} Days</h2>`;
     h += `<p class="deck">How "${esc(top.title)}" travelled ${word(top.hop)} hops through ${word(new Set(rows.map((r) => r.source)).size)} outlets, picking up ${word(techs.size)} propaganda techniques on the way to the national news.</p>`;
     h += `<p class="byline"><span>Investigation &middot; By the Propagraph Desk</span><span>${esc(longDate(top.published))}</span><span>Sources traced: ${rows.length}</span></p>`;
-    if (rows.some((r) => r.post_id === "post-001")) {
-      h += `<figure class="lead-plate"><img src="chain-plate.jpg" width="2000" height="1125" alt="A model table: every post of the fluoride narrative as a sheet of newsprint, laid out by day and source type, with the laundering chain strung in red from the anonymous origin to the national broadcaster." loading="lazy" decoding="async">
-        <figcaption><b>The chain, set in type.</b> Every post of the fluoride narrative as a printed sheet, placed by day (left to right) and source type (front to back). The paper stock tells the type: grey anonymous, kraft fringe, lilac influencer, blue mainstream, with the origin on red stock. Grey threads are citations; the red thread is the laundering chain. Rendered in Blender from <code>propagraph.rl</code>.</figcaption></figure>`;
-    }
+    h += `<figure class="chain3d" id="chain3d">
+      <div class="c3-head"><p class="c3-what"><b>What this shows:</b> how this claim climbed from an anonymous post to the national news. Time runs left to right; each row is one kind of source.</p>
+        <div class="c3-controls"><button class="btn" data-c3="play">Play the chain</button><button class="btn btn-ghost" data-c3="prev">Previous</button><button class="btn btn-ghost" data-c3="next">Next</button><button class="btn btn-ghost" data-c3="reset">Overview</button></div></div>
+      <div class="c3-stage"><div class="c3-canvas" role="img" aria-label="Interactive 3D model of every post in this narrative, laid out by day and source type, with the laundering chain in red."></div><div class="c3-labels" aria-hidden="true"></div><div class="c3-card" hidden aria-live="polite"></div></div>
+      <figcaption class="c3-key">
+        <span class="key"><i class="dot fringe"></i><b>Sphere</b> one post; bigger means its source reaches more people</span>
+        <span class="key"><i class="dot anonymous"></i><i class="dot fringe"></i><i class="dot influencer"></i><i class="dot mainstream"></i><b>Colour</b> the kind of source, matching its row</span>
+        <span class="key"><i class="ln"></i><b>Grey line</b> one post citing another</span>
+        <span class="key"><i class="ln red"></i><b>Red thread</b> the laundering chain; dots flow from origin to headline</span>
+        <span class="key"><b>Piles</b> several posts on one day: volume that makes a claim look established</span>
+      </figcaption></figure>`;
     h += `<div class="route">${routeMap(rows)}</div>`;
     h += `<p class="route-caption">The route. Each arrow is a <code>CITES</code> link stored in the graph; red marks the post that cites nothing, where the claim began.</p>`;
     h += `<div class="columns">`;
@@ -137,13 +144,34 @@ function doTrace() {
     h += `</div>`;
     h += `<div class="box"><p><b>How to read this.</b> Technique labels come from the SemEval-2020 propaganda research benchmark. They describe the framing of each post, not the intent of its author.</p></div>`;
     out.innerHTML = h + queryBlock(Q.trace);
+    mountChain3d(rows);
     reveal(out);
   } catch (e) { fail(out, e); }
 }
 
 // ---- The Network: 3D ----
 let graph3d = null;
-// The 3D library (1.5 MB) loads only when The Network is first opened.
+// The front-page chain in 3D: every post of the headline's narrative, with the traced path threaded through it.
+let chainTeardown = null;
+async function mountChain3d(rows) {
+  chainTeardown?.(); chainTeardown = null;
+  const root = $("#chain3d");
+  if (!root) return;
+  try {
+    await loadForceGraph();
+    const nid = run(Q.narrative_of, { post_id: rows[rows.length - 1].post_id })[0]?.id;
+    const posts = run(Q.network_posts, { narrative_id: nid }), cites = run(Q.network_cites, { narrative_id: nid });
+    const { chain3d } = await import("./chain3d.js");
+    chainTeardown = chain3d(root, { posts, cites, path: rows }, COLORS);
+  } catch (e) {
+    root.querySelector(".c3-stage").innerHTML = rows.some((r) => r.post_id === "post-001")
+      ? `<img src="chain-plate.jpg" width="2000" height="1125" alt="The fluoride narrative as sheets of newsprint laid out by day and source type, the laundering chain strung in red." style="width:100%;height:auto">`
+      : `<p class="error">The 3D view needs WebGL, which this browser has turned off.</p>`;
+    root.querySelector(".c3-controls").hidden = true;
+  }
+}
+
+// The 3D library (1.5 MB) loads after the page is up, only when a 3D view is shown.
 let forceGraphLoading = null;
 function loadForceGraph() {
   forceGraphLoading ||= new Promise((resolve, reject) => {
@@ -173,7 +201,7 @@ async function doNetwork() {
     const originId = path[0]?.post_id;
 
     const nodes = posts.map((p) => ({ id: p.id, kind: "post", type: p.source_type, title: p.title, source: p.source, published: p.published,
-      path: onPath.has(p.id), origin: p.id === originId }));
+      followers: p.followers, path: onPath.has(p.id), origin: p.id === originId }));
     const comms = new Map();
     shares.forEach((s) => comms.set(s.community, s.name));
     comms.forEach((name, id) => nodes.push({ id: "c:" + id, kind: "community", name, reached: reached.get(name) }));
@@ -209,14 +237,15 @@ async function doNetwork() {
           graph3d.cameraPosition({ x: n.x * r, y: n.y * r, z: n.z * r }, n, 900);
           $("#net-caption").innerHTML = n.kind === "post"
             ? `<b>${esc(n.source)}</b>, ${esc(n.type)}, ${esc(longDate(n.published))}: "${esc(n.title)}".${n.origin ? " This is where the claim began." : n.path ? " This post is on the laundering path." : ""}`
-            : n.kind === "community" ? `<b>${esc(n.name)}</b>: members shared the narrative. ${n.reached ? "The fact-check reached them too." : "The fact-check never reached them."}`
+            : n.kind === "community" ? `<b>${esc(n.name)}</b>: members shared the narrative. ${n.reached ? "The fact-check reached them too." : "The fact-check never reached them: send the correction here first."}`
             : `<b>${esc(n.handle)}</b> boosted posts in this narrative within ten minutes of publication, and belongs to no community.`;
         });
       window.addEventListener("resize", () => graph3d && graph3d.width(el.clientWidth));
     }
     graph3d.width(el.clientWidth).height(el.clientHeight)
       .nodeColor(nodeColor)
-      .nodeVal((n) => n.kind === "community" ? 6 : n.kind === "ring" ? 0.6 : n.origin ? 10 : n.path ? 5 : 1)
+      // posts sized by audience (log of followers), communities large so the black ones stand out
+      .nodeVal((n) => n.kind === "community" ? 9 : n.kind === "ring" ? 0.6 : Math.max(0.8, Math.log10(Math.max(10, n.followers || 10)) - 2) * (n.path ? 1.8 : 1))
       .nodeLabel(label)
       .linkColor((l) => l.path ? COLORS.origin : l.kind === "cites" ? "#5f5a52" : l.kind === "amp" ? "#e6d3cf" : "#d6cdbb")
       .linkWidth((l) => l.path ? 3 : l.kind === "cites" ? 0.6 : 0)
@@ -350,7 +379,7 @@ function isFactCheck(a) {
   const dom = (a.domain || "").toLowerCase();
   return QL.factcheck_domains.some((d) => dom === d || dom.endsWith("." + d)) || FC_WORDS.test(a.title || "") || /fact-?check|cek-fakta|hoaks/i.test(a.url || "");
 }
-function shapeLive(articles, claim, allow = null, info = null) {
+function shapeLive(articles, claim, allow = null, info = null, names = {}) {
   const words = claimWords(claim), posts = [], fcs = [], sources = new Map(), seen = new Set();
   articles.forEach((a, i) => {
     if (!a.url || seen.has(a.url)) return;
@@ -362,11 +391,11 @@ function shapeLive(articles, claim, allow = null, info = null) {
     }
     seen.add(a.url);
     const fc = isFactCheck(a), dom = (a.domain || "unknown").toLowerCase();
-    if (!sources.has(dom)) sources.set(dom, { domain: dom, type: fc ? "factcheck" : "outlet", country: a.sourcecountry || "Unknown" });
+    if (!sources.has(dom)) sources.set(dom, { domain: dom, name: names[dom] ?? null, type: fc ? "factcheck" : "outlet", country: a.sourcecountry || "Unknown" });
     const [by, rel] = (info && info[a.url]) || ["words", null];
     const row = { id: "art-" + String(i + 1).padStart(3, "0"), title: (a.title || "").trim(), url: a.url,
       published: gdeltTime(a.seendate), language: a.language || "Unknown", domain: dom, matched_by: by, relevance: rel };
-    if (fc) fcs.push(row); else posts.push({ ...row, embedding: embed(row.title) });
+    if (fc) fcs.push(row); else { const v = embed(row.title); posts.push({ ...row, embedding: v.some((x) => x !== 0) ? v : null }); }
   });
   return { sources: [...sources.values()], posts, factchecks: fcs };
 }
@@ -486,7 +515,8 @@ async function doLive(sample = false) {
   try {
     let claim, articles, derived = null, saved = null;
     if (sample) {
-      const res = await fetch("live-sample.json", { cache: "reload" });
+      const slug = $("#live-edition").value;
+      const res = await fetch(slug ? `editions/${encodeURIComponent(slug)}.json` : "live-sample.json", { cache: "reload" });
       if (!res.ok) throw new Error("No saved edition yet. Run: python -m propagraph live \"your claim\"");
       saved = await res.json();
       claim = saved.claim; articles = saved.articles; derived = saved.derived || null;
@@ -498,7 +528,8 @@ async function doLive(sample = false) {
       articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
       status.textContent = `GDELT returned ${articles.length} articles.`;
     }
-    const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null, sample ? saved.match_info : null);
+    const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null, sample ? saved.match_info : null,
+      sample ? saved.derived?.outlet_names || {} : {});
     if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. In the browser the desk can only read headlines; the command line also reads each article page: python -m propagraph live "${claim}"`);
     out.innerHTML = renderLive(claim, data, derived);
     reveal(out);
@@ -561,4 +592,10 @@ $("#net-ring").addEventListener("change", doNetwork);
 $("#run-cypher").addEventListener("click", doCypher);
 $("#run-live").addEventListener("click", () => doLive(false));
 $("#run-live-sample").addEventListener("click", () => doLive(true));
+// The saved editions: real GDELT checks stored in the repo, newest first.
+fetch("editions/index.json").then((r) => r.ok ? r.json() : []).catch(() => []).then((list) => {
+  $("#live-edition").innerHTML = list.length
+    ? list.map((e) => `<option value="${esc(e.slug)}">"${esc(e.claim)}"${e.articles ? ` &middot; ${e.articles} articles, ${e.outlets} outlets` : ""} &middot; ${esc(longDate(e.fetched))}</option>`).join("")
+    : `<option value="">The latest saved check</option>`;
+});
 boot().catch((e) => { const s = $("#status"); s.textContent = "The presses stopped: " + e.message; s.classList.add("err"); });
