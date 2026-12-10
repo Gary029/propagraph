@@ -108,6 +108,19 @@ def live_check(claim: str, lang: str = "english", timespan: str = "4weeks") -> d
 
 
 @mcp.tool()
+def check_article(url: str) -> dict:
+    """Check one online news article by its address: the outlet's own name, headline and date; sentences
+    flagged for propaganda techniques (flags for a person to read, not findings); published fact-checks on
+    its claim from 12,000, in any language; what it links to; and the same story at other outlets in GDELT,
+    with who had it first. Only public http(s) addresses are fetched. Takes up to a minute."""
+    from .article import check
+    try:
+        return check(url)
+    except ValueError as e:
+        return {"error": str(e)}
+
+
+@mcp.tool()
 def file_finding(analyst: str, kind: str, summary: str, evidence: list[str]) -> dict:
     """File a finding on the shared investigation desk (desk/ store). Several agents may call this at
     once: Relate admits one writer at a time, so busy calls wait and retry. The finding is committed in

@@ -32,6 +32,7 @@ What to look for, each with its evidence:
 - **Network analysis written back into the graph** flags 25 of 25 ring accounts and 0 of 10 real fast fans; a fixed rule would flag all 35 ([network analysis](#network-analysis)).
 - **Hybrid search in one statement** (vector + full-text, fused) over 12,019 real fact-checks: an Indonesian question finds Indonesian fact-checks ([fact-checks](#has-it-been-fact-checked-before)).
 - **Real news, read article by article:** 47 of 78 reports on one claim were a single syndicated story ([live mode](#live-mode-real-news-coverage)).
+- **Check any article by its address:** `python -m propagraph article <url>` flags technique sentences, finds fact-checks in any language, and finds the same story at other outlets: one radio item turned up at 82 outlets, 57 word for word ([check one article](#check-one-article)).
 - **Local AI with held-out numbers:** technique detection at precision 0.92 / recall 0.88; a local LLM writes Cypher and repairs it from Relate's own errors, 8 of 10 correct ([local AI](#local-ai-that-does-analysis)).
 - **Several agents, one graph:** parallel read-only snapshots, one transactional writer, whole-report rollback ([desk](#investigation-desk-several-agents-one-graph)).
 - **Neo4j's own tools:** the official driver over `relate serve` (Bolt), Relate's MCP, and a tested Aura round trip, push and pull ([ecosystem](#works-with-the-neo4j-ecosystem)).
@@ -388,6 +389,28 @@ AI agents can file findings too, through the MCP `file_finding` tool: when sever
 once, Relate's single-writer lock makes them take turns (each retries until the writer is free), and no update
 is lost (`tests/test_desk.py` runs four at once).
 
+## Check one article
+
+```bash
+python -m propagraph article https://www.example.com/news/some-story
+```
+
+Paste the address of any online news article. Propagraph reads the page (public addresses only, through the
+same SSRF guard as live mode) and reports:
+
+- the outlet's own name, the headline and the publish date, from the page itself
+- sentences flagged for propaganda techniques: the multilingual model proposes, the local LLM confirms
+  if Ollama is running. Flags for a person to read, not findings
+- published fact-checks on the headline's claim, from 12,000, in any language
+- what the article links to, and which of those sites fact-checkers have flagged before
+- the same story at other outlets (GDELT, last 4 weeks): how many copied the headline almost word for word,
+  how many told it in their own words, and who had it first
+
+A syndicated radio item about Rudy Giuliani's Medal of Freedom turned up at 82 other outlets in 5 countries
+and 2 languages, 57 of them word for word, first seen at 00:30 UTC the night before. The text is used for the
+analysis only and never stored. Agents get the same check as the MCP tool `check_article`. It runs from the
+command line and MCP, not the browser: other sites do not let a web page read their articles.
+
 ## Live mode: real news coverage
 
 ```bash
@@ -447,9 +470,9 @@ Every section prints the Cypher that produced it.
 
 ## AI agents over MCP
 
-The MCP server has eleven tools. Seven read the demo store read-only (`list_narratives`, `list_headlines`,
+The MCP server has twelve tools. Seven read the demo store read-only (`list_narratives`, `list_headlines`,
 `trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings`, `run_cypher`), `find_factchecks` searches the
-fact-check library, `live_check` runs a live check, and `file_finding` / `list_findings` let several agents work
+fact-check library, `live_check` runs a live check, `check_article` checks one article by its address, and `file_finding` / `list_findings` let several agents work
 the investigation desk together. `run_cypher` plans each statement with Relate's `classify()` first and refuses
 anything that would write, with a 5-second timeout.
 [`.mcp.json`](.mcp.json) registers it for Claude Code when you open the repo with the venv active:

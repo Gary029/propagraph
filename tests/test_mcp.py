@@ -21,7 +21,7 @@ def test_mcp_tools():
 
     names, text = asyncio.run(run())
     assert names == {"list_narratives", "list_headlines", "trace_origin", "match_text", "debunk_gaps",
-                     "amplifier_rings", "run_cypher", "live_check", "file_finding", "list_findings", "find_factchecks"}
+                     "amplifier_rings", "run_cypher", "live_check", "check_article", "file_finding", "list_findings", "find_factchecks"}
     assert '"hops": 5' in text
 
 

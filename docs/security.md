@@ -18,7 +18,7 @@ live-news fetcher, the local AI, the Aura round trip and CI. Each fix has a regr
 | A07 Identification and authentication | `relate serve --auth none` | Acceptable only because it is loopback and read-only. Do not expose it on a network without `--auth`. |
 | A08 Software and data integrity | CI actions, CDN | **Fixed:** every GitHub Action is pinned to a commit SHA. The Relate WASM engine and 3D library are vendored, not loaded from a CDN. transformers.js (optional in-browser AI) comes from jsDelivr at a pinned version, and the CSP limits scripts to that host. |
 | A09 Logging and monitoring | the desk | Every accepted and rejected report is recorded with its analyst and evidence. Errors now print Relate's message, not a stack trace. |
-| A10 SSRF | live mode fetches every article URL GDELT returns | **Fixed:** `public_url()` resolves the host and refuses loopback, private, link-local (cloud metadata), multicast and non-http(s) targets, and every redirect is re-checked. A hostile feed entry cannot reach Ollama, `relate serve`, the LAN or 169.254.169.254. |
+| A10 SSRF | live mode fetches every article URL GDELT returns; `article` fetches a URL the user gives | **Fixed:** `public_url()` resolves the host and refuses loopback, private, link-local (cloud metadata), multicast and non-http(s) targets, and every redirect is re-checked. A hostile feed entry cannot reach Ollama, `relate serve`, the LAN or 169.254.169.254. |
 
 ## Known limits
 

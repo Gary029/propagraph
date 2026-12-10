@@ -13,6 +13,7 @@
     python -m propagraph web                   open the browser view (Relate running as WebAssembly)
     python -m propagraph live "claim" --lang english   real news coverage from GDELT, into live/<claim>.rl
     python -m propagraph live "election fraud" --lang english --saved   replay a saved live check offline
+    python -m propagraph article https://...                         check one online news article
 
 Add --json to any query command for machine-readable output.
 """
@@ -243,6 +244,63 @@ def show_factchecks(res):
     print()
 
 
+def show_article(r):
+    print()
+    print(bold(clean(r["outlet"])) + dim(f"  {r['domain']}" + (f"  published {str(r['published'])[:10]}" if r["published"] else "")))
+    print(wrap(f'"{clean(r["headline"])}"', "  "))
+    t = r["techniques"]
+    print()
+    print(bold("Sentences flagged for review") + dim(f"  {t['sentences_read']} read, {t['candidates']} candidates"
+          + (", kept if the local LLM agreed" if t["confirmed_by_llm"] else ", not LLM-checked") + "; flags, not findings"))
+    if not t["flags"]:
+        print("  None flagged.")
+    for f in t["flags"][:8]:
+        print(f"  {col(f['technique'], '31'):<28} " + wrap(f'"{clean(f["sentence"])[:220]}"', "      ").lstrip())
+    fcs = r["factchecks"]
+    print()
+    print(bold("Fact-checked before?") + dim("  hybrid search over 12,000 published fact-checks, any language"))
+    if fcs["fact_checked"] is None:
+        print("  " + fcs.get("note", "not available"))
+    elif not fcs["matches"]:
+        print("  No close fact-check.")
+    else:
+        print("  " + ("Yes: this claim has been reviewed." if fcs["fact_checked"] else "No close match; nearest reviews:"))
+        for m in fcs["matches"][:4]:
+            print(f"  {clean(m['verdict'])[:22]:<22} {clean(m['checker'])[:22]:<22} {m['date']}  " + (f"meaning {m['meaning']}" if m['meaning'] is not None else "words only"))
+            print(wrap(clean(m["claim"])[:160], "      "))
+    if r["links"]:
+        print()
+        print(bold("What it links to") + dim("  links inside its paragraphs"))
+        print("  " + ", ".join(f"{clean(l['domain'])} ({l['links']})" + (" [fact-check]" if l["factcheck"] else "") for l in r["links"]))
+    if r["outlet_history"]:
+        print()
+        print(bold("Flagged before") + dim("  sites here where fact-checkers found claims"))
+        print("  " + ", ".join(f"{clean(o['outlet'])} ({o['claims']})" for o in r["outlet_history"][:8]))
+    if r.get("same_story") is not None:
+        ss = r["same_story"]
+        print()
+        print(bold("The same story elsewhere") + dim("  GDELT, last 4 weeks, earliest first"))
+        if not ss:
+            print("  No other outlet with the same headline.")
+        else:
+            copies = sum(1 for x in ss if x["similarity"] >= 0.95)
+            countries = sorted({x["country"] for x in ss if x["country"]})
+            langs = sorted({x["language"] for x in ss if x["language"]})
+            print(f"  {len(ss)} other outlets in {len(countries)} countries and {len(langs)} languages: "
+                  f"{copies} with the headline almost word for word (syndicated), {len(ss) - copies} in their own words.")
+            print(f"  First seen: {clean(ss[0]['outlet'])}, {ss[0]['seen'][:16].replace('T', ' ')}.")
+            for x in ss[:8]:
+                print(f"  {x['seen'][:16].replace('T', ' ')}  {clean(x['outlet'])[:30]:<30} {clean(x['country'] or '')[:14]:<14} {x['similarity']}")
+            if len(ss) > 8:
+                print(dim(f"  ... and {len(ss) - 8} more (--json for all)"))
+        if ss and r["published"] and ss[0]["seen"] < str(r["published"])[:19]:
+            print(dim(f"  {ss[0]['outlet']} had it before this article was published."))
+    elif r.get("same_story_error"):
+        print()
+        print(dim("Same-story search skipped: " + r["same_story_error"]))
+    print()
+
+
 def show_rows(rows):
     for r in rows:
         print("  " + "  ".join(f"{dim(k)}={v}" for k, v in r.items()))
@@ -308,6 +366,10 @@ def main(argv=None):
     p.add_argument("--saved", action="store_true", help="show the saved live/<claim>.rl instead of asking GDELT")
     p.add_argument("--refresh-names", action="store_true",
                    help="read outlets' own names (og:site_name) from the saved check's article pages")
+    p = sub.add_parser("article", help="check one online news article by its address")
+    p.add_argument("url")
+    p.add_argument("--no-coverage", action="store_true", help="skip the GDELT search for the same story elsewhere")
+    p.add_argument("--no-llm", action="store_true", help="skip the local LLM confirmation of technique flags")
     p = sub.add_parser("web", help="serve the browser view")
     p.add_argument("--port", type=int, default=8077)
     a = ap.parse_args(argv)
@@ -432,6 +494,17 @@ def main(argv=None):
         from .desk import findings
         rows = findings()
         print(json.dumps(rows, indent=2, default=str)) if a.json else show_rows(rows)
+        return
+    if a.cmd == "article":
+        from .article import check
+        try:
+            r = check(a.url, coverage=not a.no_coverage, use_llm=False if a.no_llm else None)
+        except ValueError as e:
+            sys.exit(str(e))
+        if a.json:
+            print(json.dumps(r, indent=2, ensure_ascii=False, default=str))
+            return
+        show_article(r)
         return
     if a.cmd == "live":
         from .live import build_live, report

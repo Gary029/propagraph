@@ -216,12 +216,20 @@ class _Links(HTMLParser):
         self.text = []
         self.in_p = 0
         self.site_name = None
+        self.meta = {}          # og:title, article:published_time and similar, first value wins
+        self.title = []
+        self.in_title = False
 
     def handle_starttag(self, tag, attrs):
-        if tag == "meta" and not self.site_name:
+        if tag == "meta":
             a = dict(attrs)
-            if (a.get("property") or a.get("name") or "").lower() in ("og:site_name", "application-name"):
+            key = (a.get("property") or a.get("name") or "").lower()
+            if key in ("og:site_name", "application-name") and not self.site_name:
                 self.site_name = a.get("content")
+            if key and a.get("content") and key not in self.meta:
+                self.meta[key] = a.get("content")
+        if tag == "title":
+            self.in_title = True
         if tag == "p":
             self.in_p += 1
         elif tag == "a" and self.in_p:
@@ -230,10 +238,14 @@ class _Links(HTMLParser):
                 self.hrefs.append(href)
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
         if tag == "p" and self.in_p:
             self.in_p -= 1
 
     def handle_data(self, data):
+        if self.in_title:
+            self.title.append(data)
         if self.in_p:
             self.text.append(data)
 
@@ -306,7 +318,11 @@ def read_page(url: str, timeout: int = 12) -> dict | None:
         if not h or h == own or h.endswith("." + own) or own.endswith("." + h) or SKIP_LINK_DOMAINS.search(h):
             continue
         out.append(absu)
-    return {"links": sorted(set(out)), "text": " ".join(parser.text), "site_name": site_name(parser.site_name, own)}
+    m = parser.meta
+    headline = m.get("og:title") or m.get("twitter:title") or "".join(parser.title)
+    return {"links": sorted(set(out)), "text": " ".join(parser.text), "site_name": site_name(parser.site_name, own),
+            "headline": re.sub(r"\s+", " ", headline).strip()[:300],
+            "published": m.get("article:published_time") or m.get("og:published_time") or m.get("date") or None}
 
 
 def site_name(raw, domain: str) -> str | None:
