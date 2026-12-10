@@ -1,4 +1,4 @@
 # Optional: multilingual AI matching (about 240 MB model download on first use)
 -r requirements.txt
-fastembed>=0.5
+fastembed>=0.9.1
 ijson>=3.2   # only to rebuild factchecks.rl from the ClaimReview feed
