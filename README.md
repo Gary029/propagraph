@@ -18,6 +18,33 @@ checks real news coverage of any claim and reads what that coverage actually cit
 
 [![tests](https://github.com/Gary029/propagraph/actions/workflows/tests.yml/badge.svg)](https://github.com/Gary029/propagraph/actions/workflows/tests.yml)
 
+## For judges: two minutes
+
+| | |
+| --- | --- |
+| **See it** | [gary029.github.io/propagraph](https://gary029.github.io/propagraph/): Relate runs in the page as WebAssembly, nothing to install |
+| **Run it** | `pip install -r requirements.txt`, then `python -m propagraph trace post-001` |
+| **The stores** | [`propagraph.rl`](propagraph.rl) (single file, 564 nodes, 3,601 relationships), [`factchecks.rl`](factchecks.rl) (12,019 real fact-checks), [`live/vaccine-autism.rl`](live/) (real news), [`desk/`](desk/) (directory store) |
+
+What to look for, each with its evidence:
+
+- **One Cypher path query** traces a national headline 5 hops back to an anonymous blog ([setup](#setup-and-run)).
+- **Network analysis written back into the graph** flags 25 of 25 ring accounts and 0 of 10 real fast fans; a fixed rule would flag all 35 ([network analysis](#network-analysis)).
+- **Hybrid search in one statement** (vector + full-text, fused) over 12,019 real fact-checks: an Indonesian question finds Indonesian fact-checks ([fact-checks](#has-it-been-fact-checked-before)).
+- **Real news, read article by article:** 47 of 78 reports on one claim were a single syndicated story ([live mode](#live-mode-real-news-coverage)).
+- **Local AI with held-out numbers:** technique detection at precision 0.92 / recall 0.88; a local LLM writes Cypher and repairs it from Relate's own errors, 8 of 10 correct ([local AI](#local-ai-that-does-analysis)).
+- **Several agents, one graph:** parallel read-only snapshots, one transactional writer, whole-report rollback ([desk](#investigation-desk-several-agents-one-graph)).
+- **Neo4j's own tools:** the official driver over `relate serve` (Bolt), Relate's MCP, an idempotent Aura push ([ecosystem](#works-with-the-neo4j-ecosystem)).
+- **Scale:** 50 times the data (176,418 relationships), trace still 1.3 ms ([benchmark](#does-it-scale)).
+
+**Contents:** [Use case](#use-case) · [How it uses Relate](#how-it-uses-relate) · [Setup](#setup-and-run) ·
+[Neo4j ecosystem](#works-with-the-neo4j-ecosystem) · [Context graph](#the-desk-as-a-context-graph) ·
+[The chain, rendered](#the-chain-rendered) · [Fact-checks](#has-it-been-fact-checked-before) ·
+[Local AI](#local-ai-that-does-analysis) · [Matching](#multilingual-ai-matching-optional) ·
+[Network analysis](#network-analysis) · [Scale](#does-it-scale) · [Desk](#investigation-desk-several-agents-one-graph) ·
+[Live mode](#live-mode-real-news-coverage) · [Browser view](#browser-view) · [MCP](#ai-agents-over-mcp) ·
+[Tests](#tests) · [Data](#where-the-data-lives) · [Responsible use](#responsible-use)
+
 ## Use case
 
 Fact-checkers debunk one article at a time, but propaganda works as a chain, and the chain is invisible
