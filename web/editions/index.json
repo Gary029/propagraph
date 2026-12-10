@@ -1,5 +1,12 @@
 [
  {
+  "slug": "election-fraud",
+  "claim": "election fraud",
+  "fetched": "2026-12-10T23:53:20",
+  "articles": 136,
+  "outlets": 135
+ },
+ {
   "slug": "vaccine-autism",
   "claim": "vaccine autism",
   "fetched": "2026-12-10T17:27:20",

@@ -504,7 +504,8 @@ function renderLive(claim, data, derived = null) {
         derived.worldwide_factchecks.map((m) => `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`)) + hist);
   }
   h += `<section class="report"><h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
-  gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`; });
+  const ledger = gaps.map((g) => `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`);
+  h += ledger.slice(0, 8).join("") + (ledger.length > 10 ? `<details class="more"><summary>Show all ${ledger.length} countries</summary>${ledger.slice(8).join("")}</details>` : ledger.slice(8).join(""));
   h += `</section>`;
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
 }
@@ -520,6 +521,7 @@ async function doLive(sample = false) {
       if (!res.ok) throw new Error("No saved edition yet. Run: python -m propagraph live \"your claim\"");
       saved = await res.json();
       claim = saved.claim; articles = saved.articles; derived = saved.derived || null;
+      $("#live-claim") && ($("#live-claim").value = claim);
       status.textContent = `Saved edition: "${claim}", fetched from GDELT on ${longDate(saved.fetched)}.`;
     } else {
       claim = $("#live-claim").value.trim();
