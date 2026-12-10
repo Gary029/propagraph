@@ -1,4 +1,4 @@
-// Propagraph web view: loads the exported graph into Relate (WebAssembly) and runs
+// The Propagraph web edition: loads the exported graph into Relate (WebAssembly) and runs
 // the same Cypher the CLI uses (queries.json), entirely in the browser.
 import init, { RelateDb } from "./vendor/relate/relate.js";
 
@@ -37,13 +37,22 @@ function run(query, params = null) {
   if (res.error) throw new Error(res.error);
   return res.rows;
 }
-const queryBlock = (name, cypher) =>
-  `<details class="query"><summary>Show the Cypher behind this ${esc(name)}</summary><pre>${esc(cypher)}</pre></details>`;
+const queryBlock = (cypher) => `<details class="query"><summary>The Cypher behind this story</summary><pre>${esc(cypher)}</pre></details>`;
 const day = (iso) => String(iso).slice(0, 10);
-const when = (iso) => String(iso).slice(0, 16).replace("T", " ");
+const longDate = (iso) => new Date(String(iso).slice(0, 19) + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const time = (iso) => String(iso).slice(11, 16);
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const word = (n) => WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const ORIGIN_PHRASE = { anonymous: "an Anonymous Blog", fringe: "a Fringe Site", influencer: "an Influencer", mainstream: "the Mainstream" };
+const COLORS = { anonymous: "#4a4a4a", fringe: "#9a5b13", influencer: "#6b3fa0", mainstream: "#1f4e8c", origin: "#a4161a",
+  reached: "#2f6b3a", missed: "#161513", ring: "#c48a8a", ink: "#161513" };
+
+function fail(out, e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
 
 async function boot() {
   const t0 = performance.now();
+  $("#today").textContent = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   await init();
   db = new RelateDb();
   const [graph, queries] = await Promise.all([fetch("graph.json").then((r) => r.json()), fetch("queries.json").then((r) => r.json())]);
@@ -55,67 +64,161 @@ async function boot() {
   db.commit();
   const nodes = run("MATCH (n) RETURN count(n) AS c")[0].c;
   const rels = run("MATCH ()-[r]->() RETURN count(r) AS c")[0].c;
-  const status = $("#status");
-  status.textContent = `Relate (WebAssembly) holds ${nodes} nodes and ${rels.toLocaleString()} relationships, loaded in ${Math.round(performance.now() - t0)} ms.`;
-  status.classList.add("ok");
+  $("#status").textContent = `This edition was set by Relate in your browser: ${nodes} nodes and ${rels.toLocaleString()} relationships, loaded in ${Math.round(performance.now() - t0)} ms.`;
 
   const heads = run(Q.headlines);
   $("#headline").innerHTML = heads.map((h) =>
     `<option value="${esc(h.post_id)}">${esc(h.source)}: "${esc(h.title)}" (${day(h.published)})</option>`).join("");
   $("#headline").value = "post-001";
   const nars = run(Q.narratives);
-  $("#narrative").innerHTML = nars.map((n) => `<option value="${esc(n.id)}">${esc(n.summary)}</option>`).join("");
+  const opts = nars.map((n) => `<option value="${esc(n.id)}">${esc(n.summary)}</option>`).join("");
+  $("#narrative").innerHTML = opts;
+  $("#net-narrative").innerHTML = opts;
   doTrace();
 }
 
-// ---- Trace ----
-function chainMap(chain) {
-  const W = 832, pad = 56, y = 66, step = (W - 2 * pad) / Math.max(chain.length - 1, 1);
-  const color = { anonymous: "var(--src-anonymous)", fringe: "var(--src-fringe)", influencer: "var(--src-influencer)", mainstream: "var(--src-mainstream)" };
-  let s = `<svg class="chain-map" viewBox="0 0 ${W} 140" role="img" aria-label="Laundering chain from origin to headline">`;
-  s += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b6b6b"/></marker></defs>`;
+// ---- Front page: trace ----
+function routeMap(chain) {
+  const W = 1040, pad = 70, y = 58, step = (W - 2 * pad) / Math.max(chain.length - 1, 1);
+  let s = `<svg viewBox="0 0 ${W} 128" role="img" aria-label="The route from origin to headline">`;
+  s += `<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${COLORS.ink}"/></marker></defs>`;
   chain.forEach((r, i) => {
-    const x = pad + i * step;
-    if (i < chain.length - 1) s += `<line x1="${x + 14}" y1="${y}" x2="${x + step - 16}" y2="${y}" stroke="#6b6b6b" stroke-width="1.25" marker-end="url(#arr)"/>`;
-    const c = r.hop === 0 ? "var(--origin)" : color[r.source_type];
-    s += `<circle cx="${x}" cy="${y}" r="10" fill="${c}"/>`;
-    s += `<text x="${x}" y="${y - 22}" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" font-weight="700" fill="#0b0b0b">${r.hop === 0 ? "ORIGIN" : "hop " + r.hop}</text>`;
-    s += `<text x="${x}" y="${y + 32}" text-anchor="middle" font-family="Inter, sans-serif" font-size="12" fill="#2a2a2a">${esc(r.source_type)}</text>`;
-    s += `<text x="${x}" y="${y + 50}" text-anchor="middle" font-family="Inter, sans-serif" font-size="11.5" fill="#6b6b6b">${day(r.published).slice(5)}</text>`;
+    const x = pad + i * step, c = r.hop === 0 ? COLORS.origin : COLORS[r.source_type];
+    if (i < chain.length - 1) s += `<line x1="${x + 16}" y1="${y}" x2="${x + step - 18}" y2="${y}" stroke="${COLORS.ink}" stroke-width="1.25" stroke-dasharray="${r.hop === 0 ? "0" : "0"}" marker-end="url(#arr)"/>`;
+    s += `<circle cx="${x}" cy="${y}" r="11" fill="${c}"/>`;
+    s += `<text x="${x}" y="${y - 24}" text-anchor="middle" font-family="Libre Franklin, Arial" font-size="12" font-weight="800" letter-spacing="1.2" fill="${r.hop === 0 ? COLORS.origin : COLORS.ink}">${r.hop === 0 ? "ORIGIN" : "HOP " + r.hop}</text>`;
+    s += `<text x="${x}" y="${y + 32}" text-anchor="middle" font-family="Libre Caslon Text, Georgia" font-size="13" font-style="italic" fill="${COLORS.ink}">${esc(r.source_type)}</text>`;
+    s += `<text x="${x}" y="${y + 50}" text-anchor="middle" font-family="Libre Franklin, Arial" font-size="11.5" fill="#5f5a52">${esc(longDate(r.published).replace(/ \d{4}$/, ""))}</text>`;
   });
   return s + "</svg>";
 }
 
-function doTrace() {
-  const id = $("#headline").value;
-  const out = $("#trace-out");
-  try {
-    const rows = run(Q.trace, { post_id: id });
-    let prev = new Set();
-    rows.forEach((r) => { const t = new Set(r.techniques); r.added = r.hop === 0 ? [...t] : [...t].filter((x) => !prev.has(x)); prev = t; });
-    const origin = rows[0], top = rows[rows.length - 1];
-    const days = Math.round((Date.parse(top.published) - Date.parse(origin.published)) / 864e5);
-    let h = `<p class="headline-result">"${esc(top.title)}"</p>`;
-    h += `<p class="summary">${esc(top.source)} ran this ${top.hop} hops and ${days} days after the claim first appeared on ${esc(origin.source)}.</p>`;
-    h += chainMap(rows);
-    [...rows].reverse().forEach((r, i, arr) => {
-      const isOrigin = r.hop === 0;
-      h += `<article class="hop${isOrigin ? " origin" : ""}"><div class="hop-head">
-        <span class="hop-num">${isOrigin ? "Origin" : "Hop " + r.hop}</span>
-        <span class="badge ${isOrigin ? "origin" : esc(r.source_type)}">${esc(r.source_type)}</span>
-        <span class="hop-source">${esc(r.source)}</span>
-        <span class="hop-date">${when(r.published)} &middot; ${Number(r.followers).toLocaleString()} followers</span></div>
-        <p><span class="hop-title">${esc(r.title)}.</span> ${esc(r.text)}</p>
-        <div class="chips">${r.techniques.map((t) => `<span class="chip${r.added.includes(t) && !isOrigin ? " added" : ""}">${r.added.includes(t) && !isOrigin ? "+ " : ""}${esc(t)}</span>`).join("")}</div>
-      </article>`;
-      if (i < arr.length - 1) h += `<div class="cites">&darr; cites</div>`;
-    });
-    h += `<p class="legend">Chips marked + are propaganda techniques (SemEval-2020 labels) added at that hop.</p>`;
-    out.innerHTML = h + queryBlock("trace", Q.trace);
-  } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+function traceRows(id) {
+  const rows = run(Q.trace, { post_id: id });
+  let prev = new Set();
+  rows.forEach((r) => { const t = new Set(r.techniques); r.added = r.hop === 0 ? [...t] : [...t].filter((x) => !prev.has(x)); prev = t; });
+  return rows;
 }
 
-// ---- Match ----
+function doTrace() {
+  const out = $("#trace-out");
+  try {
+    const rows = traceRows($("#headline").value);
+    if (!rows.length) { out.innerHTML = `<p class="error">No chain found.</p>`; return; }
+    const origin = rows[0], top = rows[rows.length - 1];
+    const days = Math.round((Date.parse(top.published) - Date.parse(origin.published)) / 864e5);
+    const techs = new Set(rows.flatMap((r) => r.techniques));
+    let h = `<p class="kicker">Investigation &middot; The laundering of a claim</p>`;
+    h += `<h2 class="headline">From ${ORIGIN_PHRASE[origin.source_type] ?? "Nowhere"} to ${esc(top.source)} in ${cap(word(days))} Days</h2>`;
+    h += `<p class="deck">How "${esc(top.title)}" travelled ${word(top.hop)} hops through ${word(new Set(rows.map((r) => r.source)).size)} outlets, picking up ${word(techs.size)} propaganda techniques on the way to the national news.</p>`;
+    h += `<p class="byline"><span>By the Propagraph Desk</span><span>${esc(longDate(top.published))}</span><span>Sources traced: ${rows.length}</span></p>`;
+    h += `<div class="route">${routeMap(rows)}</div>`;
+    h += `<p class="route-caption">The route. Each arrow is a <code>CITES</code> link stored in the graph; red marks the post that cites nothing, where the claim began.</p>`;
+    h += `<div class="columns">`;
+    h += `<p class="dropcap">On ${esc(longDate(origin.published))}, a post appeared on ${esc(origin.source)}, a source with ${Number(origin.followers).toLocaleString()} followers. It cited no one. ${word(days) === "no" ? "The same day" : cap(word(days)) + " days later"}, ${esc(top.source)}, with ${Number(top.followers).toLocaleString()} followers, carried the same claim to the nation.</p>`;
+    h += `<p>Between them stand ${word(top.hop - 1)} intermediaries. Each rewrote the claim and cited the one before, so every version looked like it had a source. Below, the chain is printed from the newest link back to the first.</p>`;
+    const fear = rows.find((r) => r.hop > 0 && r.added.length);
+    if (fear) h += `<p class="pull">"${esc(fear.added[0])}" entered the story at hop ${fear.hop}, on ${esc(fear.source)}.</p>`;
+    [...rows].reverse().forEach((r) => {
+      const isO = r.hop === 0;
+      const kept = r.techniques.filter((t) => !r.added.includes(t));
+      h += `<article class="dispatch${isO ? " origin" : ""}">
+        <p class="hop">${isO ? "The origin" : "Hop " + r.hop}<span class="tag ${isO ? "origin" : esc(r.source_type)}">${esc(r.source_type)}</span></p>
+        <h3>${esc(r.source)}</h3>
+        <p class="when">${esc(longDate(r.published))}, ${time(r.published)} &middot; ${Number(r.followers).toLocaleString()} followers</p>
+        <p class="quote">"${esc(r.title)}." ${esc(r.text)}</p>
+        ${r.added.length ? `<p class="added">${isO ? "Opens with" : "Adds"}: ${r.added.map((t) => `<span>${esc(t)}</span>`).join(", ")}</p>` : ""}
+        ${!isO && kept.length ? `<p class="kept">Keeps: ${kept.map(esc).join(", ")}</p>` : ""}
+      </article>`;
+    });
+    h += `</div>`;
+    h += `<div class="box"><p class="kicker">How to read this</p><p>Technique labels come from the SemEval-2020 propaganda research benchmark. They describe the framing of each post, not the intent of its author.</p></div>`;
+    out.innerHTML = h + queryBlock(Q.trace);
+  } catch (e) { fail(out, e); }
+}
+
+// ---- The Network: 3D ----
+let graph3d = null;
+function doNetwork() {
+  const el = $("#net-3d"), out = $("#net-out");
+  if (typeof ForceGraph3D === "undefined") { fail(out, new Error("3D library failed to load.")); return; }
+  try {
+    const nid = $("#net-narrative").value, showRing = $("#net-ring").checked;
+    const posts = run(Q.network_posts, { narrative_id: nid });
+    const cites = run(Q.network_cites, { narrative_id: nid });
+    const shares = run(Q.network_communities, { narrative_id: nid });
+    const ring = showRing ? run(Q.network_ring, { narrative_id: nid }) : [];
+    const gaps = run(Q.gaps, { narrative_id: nid });
+    const reached = new Map(gaps.map((g) => [g.community, g.fact_check_arrived]));
+    const headline = posts.filter((p) => p.source_type === "mainstream").sort((a, b) => a.id === "post-001" ? -1 : b.id === "post-001" ? 1 : b.published.localeCompare(a.published))[0];
+    const path = headline ? traceRows(headline.id) : [];
+    const onPath = new Set(path.map((r) => r.post_id));
+    const originId = path[0]?.post_id;
+
+    const nodes = posts.map((p) => ({ id: p.id, kind: "post", type: p.source_type, title: p.title, source: p.source, published: p.published,
+      path: onPath.has(p.id), origin: p.id === originId }));
+    const comms = new Map();
+    shares.forEach((s) => comms.set(s.community, s.name));
+    comms.forEach((name, id) => nodes.push({ id: "c:" + id, kind: "community", name, reached: reached.get(name) }));
+    const ringIds = new Map();
+    ring.forEach((r) => ringIds.set(r.account, r.handle));
+    ringIds.forEach((handle, id) => nodes.push({ id: "a:" + id, kind: "ring", handle }));
+
+    const links = cites.map((c) => ({ source: c.source, target: c.target, kind: "cites", path: onPath.has(c.source) && onPath.has(c.target) }));
+    shares.forEach((s) => links.push({ source: "c:" + s.community, target: s.post, kind: "shared", value: s.shares }));
+    ring.forEach((r) => links.push({ source: "a:" + r.account, target: r.post, kind: "amp" }));
+
+    const nodeColor = (n) => n.kind === "community" ? (n.reached ? COLORS.reached : COLORS.missed)
+      : n.kind === "ring" ? COLORS.ring : n.origin ? COLORS.origin : COLORS[n.type];
+    const label = (n) => n.kind === "post" ? `<b>${esc(n.source)}</b> (${esc(n.type)})<br>${esc(n.title)}<br>${esc(day(n.published))}`
+      : n.kind === "community" ? `<b>${esc(n.name)}</b><br>${n.reached ? "Fact-check arrived" : "Never saw the fact-check"}`
+      : `<b>${esc(n.handle)}</b><br>Boosted within 10 minutes`;
+
+    if (!graph3d) {
+      graph3d = ForceGraph3D({ controlType: "orbit" })(el)
+        .backgroundColor("#f5f0e6")
+        .showNavInfo(false)
+        .cooldownTicks(140)
+        .warmupTicks(40)
+        .nodeRelSize(4)
+        .nodeOpacity(0.95)
+        .linkOpacity(0.55)
+        .linkDirectionalArrowRelPos(1)
+        .linkDirectionalParticleSpeed(0.006)
+        .linkDirectionalParticleWidth(2.6)
+        .linkDirectionalParticleColor(() => COLORS.origin)
+        .onNodeClick((n) => {
+          const d = 90, r = 1 + d / Math.hypot(n.x, n.y, n.z);
+          graph3d.cameraPosition({ x: n.x * r, y: n.y * r, z: n.z * r }, n, 900);
+          $("#net-caption").innerHTML = n.kind === "post"
+            ? `<b>${esc(n.source)}</b>, ${esc(n.type)}, ${esc(longDate(n.published))}: "${esc(n.title)}".${n.origin ? " This is where the claim began." : n.path ? " This post is on the laundering path." : ""}`
+            : n.kind === "community" ? `<b>${esc(n.name)}</b>: members shared the narrative. ${n.reached ? "The fact-check reached them too." : "The fact-check never reached them."}`
+            : `<b>${esc(n.handle)}</b> boosted posts in this narrative within ten minutes of publication, and belongs to no community.`;
+        });
+      window.addEventListener("resize", () => graph3d && graph3d.width(el.clientWidth));
+    }
+    graph3d.width(el.clientWidth).height(el.clientHeight)
+      .nodeColor(nodeColor)
+      .nodeVal((n) => n.kind === "community" ? 6 : n.kind === "ring" ? 0.6 : n.origin ? 10 : n.path ? 5 : 1)
+      .nodeLabel(label)
+      .linkColor((l) => l.path ? COLORS.origin : l.kind === "cites" ? "#5f5a52" : l.kind === "amp" ? "#e6d3cf" : "#d6cdbb")
+      .linkWidth((l) => l.path ? 3 : l.kind === "cites" ? 0.6 : 0)
+      .linkDirectionalArrowLength((l) => l.kind === "cites" ? 3.5 : 0)
+      .linkDirectionalArrowColor((l) => l.path ? COLORS.origin : COLORS.ink)
+      .linkDirectionalParticles((l) => l.path ? 4 : 0)
+      .graphData({ nodes, links });
+    graph3d.d3Force("link").distance((l) => l.kind === "cites" ? 30 : l.kind === "amp" ? 60 : 50);
+    clearTimeout(doNetwork.fit);
+    doNetwork.fit = setTimeout(() => graph3d.zoomToFit(700, 20), 1800);
+
+    const missed = gaps.filter((g) => !g.fact_check_arrived).length;
+    const parts = [`${posts.length} posts`, `${cites.length} citations`, `${comms.size} communities`].concat(showRing ? [`${ringIds.size} amplifier accounts`] : []);
+    $("#net-caption").innerHTML = `This plate holds ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. The red thread is the laundering path behind ${esc(headline?.source ?? "the headline")}; the ${word(missed)} black ${missed === 1 ? "sphere is a community" : "spheres are communities"} that never saw the fact-check; the green ones did.`;
+    out.innerHTML = queryBlock([Q.network_posts, Q.network_cites, Q.network_communities, Q.network_ring].join("\n\n"));
+  } catch (e) { fail(out, e); }
+}
+
+// ---- Claim check ----
 function doMatch() {
   const text = $("#match-text").value.trim(), out = $("#match-out");
   if (!text) return;
@@ -125,76 +228,84 @@ function doMatch() {
     rows.forEach((r) => { if (r.narrative_id && r.score >= 0.45) (votes[r.narrative_id] ||= []).push(r); });
     const best = Object.values(votes).sort((a, b) => b.length - a.length || b[0].score - a[0].score)[0];
     let h = best
-      ? `<div class="verdict"><p class="meta">KNOWN NARRATIVE &middot; ${best.length} of 5 nearest posts</p><p class="headline-result">${esc(best[0].narrative)}</p></div>`
-      : `<div class="verdict none"><p class="meta">NO MATCH</p><p class="headline-result">No known narrative matches this text.</p></div>`;
+      ? `<span class="stamp">Known narrative</span><h3 class="headline small">${esc(best[0].narrative)}</h3><p class="deck">${cap(word(best.length))} of the five nearest posts on file carry this narrative. Closest similarity: ${best[0].score.toFixed(2)}.</p>`
+      : `<span class="stamp clear">No match on file</span><h3 class="headline small">No known narrative matches this text.</h3>`;
     h += `<table><thead><tr><th>Nearest post</th><th>Source</th><th>Narrative</th><th class="num">Similarity</th></tr></thead><tbody>`;
     rows.forEach((r) => {
-      h += `<tr><td>${esc(r.title)}</td><td><span class="badge ${esc(r.source_type)}">${esc(r.source_type)}</span> ${esc(r.source)}</td>
+      h += `<tr><td>${esc(r.title)}</td><td><span class="tag ${esc(r.source_type)}">${esc(r.source_type)}</span> ${esc(r.source)}</td>
         <td>${esc(r.narrative_id || "none")}</td><td class="num"><span class="scorebar" style="width:${Math.max(0, r.score) * 60}px"></span>${r.score.toFixed(2)}</td></tr>`;
     });
-    out.innerHTML = h + "</tbody></table>" + queryBlock("match", Q.match);
-  } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+    out.innerHTML = h + "</tbody></table>" + queryBlock(Q.match);
+  } catch (e) { fail(out, e); }
 }
 
-// ---- Gaps ----
+// ---- Corrections ----
 function doGaps() {
-  const id = $("#narrative").value, out = $("#gaps-out");
+  const out = $("#gaps-out");
   try {
-    const rows = run(Q.gaps, { narrative_id: id });
+    const nid = $("#narrative").value;
+    const rows = run(Q.gaps, { narrative_id: nid });
     const miss = rows.filter((r) => !r.fact_check_arrived);
     const max = Math.max(...rows.map((r) => r.exposed));
-    let h = `<p class="summary">The narrative reached ${rows.length} communities. The fact-check never arrived in ${miss.length} of them, leaving ${miss.reduce((s, r) => s + r.exposed, 0)} exposed accounts without a correction.</p>`;
-    h += `<p class="legend"><i style="background:var(--ink)"></i>shared the narrative<i style="background:var(--src-factcheck)"></i>shared the fact-check</p>`;
+    let h = `<p class="kicker">Corrections</p>`;
+    h += `<h2 class="headline">The Fact-Check That Never Arrived in ${cap(word(miss.length))} Communities</h2>`;
+    h += `<p class="deck">The narrative reached ${word(rows.length)} communities. In ${word(miss.length)} of them, no member ever shared the fact-check, leaving ${miss.reduce((s, r) => s + r.exposed, 0)} exposed accounts without a correction.</p>`;
+    h += `<p class="legend"><i style="background:var(--ink)"></i>members who shared the narrative<i style="background:var(--factcheck)"></i>members who shared the fact-check</p>`;
     rows.forEach((r) => {
-      h += `<div class="gap-row"><span class="gap-name">${esc(r.community)}</span>
-        <div class="gap-bar" aria-label="${r.exposed} exposed, ${r.reached} reached"><span style="width:${(r.exposed / max) * 100}%"></span><span class="reached" style="width:${(r.reached / max) * 100}%"></span></div>
-        <span class="gap-state ${r.fact_check_arrived ? "yes" : "no"}">${r.fact_check_arrived ? `${r.reached} of ${r.exposed} reached` : `Never saw it (${r.exposed} exposed)`}</span></div>`;
+      h += `<div class="ledger-row"><span class="ledger-name">${esc(r.community)}</span>
+        <div class="ledger-bar" aria-label="${r.exposed} exposed, ${r.reached} reached"><span style="width:${(r.exposed / max) * 100}%"></span><span class="reached" style="width:${(r.reached / max) * 100}%"></span></div>
+        <span class="ledger-state ${r.fact_check_arrived ? "yes" : "no"}">${r.fact_check_arrived ? `Reached ${r.reached} of ${r.exposed}` : `Never saw it &middot; ${r.exposed} exposed`}</span></div>`;
     });
-    out.innerHTML = h + queryBlock("gap analysis", Q.gaps);
-  } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+    out.innerHTML = h + queryBlock(Q.gaps);
+  } catch (e) { fail(out, e); }
 }
 
-// ---- Rings ----
+// ---- Amplifiers ----
 function doRings() {
   const out = $("#rings-out");
   try {
     const rows = run(Q.rings);
     const created = rows.map((r) => r.created).sort();
-    let h = `<p class="summary">${rows.length} accounts boosted posts from 2 or more narratives within 10 minutes of publication. All of them were created between ${esc(created[0])} and ${esc(created[created.length - 1])}, and ${rows.filter((r) => r.communities === 0).length} of them belong to no community.</p>`;
-    h += `<table><thead><tr><th>Account</th><th>Created</th><th class="num">Fast boosts</th><th class="num">Narratives</th><th class="num">Communities</th></tr></thead><tbody>`;
-    rows.forEach((r) => { h += `<tr><td>${esc(r.account)}</td><td>${esc(r.created)}</td><td class="num">${r.fast_boosts}</td><td class="num">${r.narratives}</td><td class="num">${r.communities}</td></tr>`; });
-    out.innerHTML = h + "</tbody></table>" + queryBlock("ring search", Q.rings);
-  } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+    const loners = rows.filter((r) => r.communities === 0).length;
+    let h = `<p class="kicker">The Amplifiers</p>`;
+    h += `<h2 class="headline">${rows.length} Accounts, One Week, Every Narrative</h2>`;
+    h += `<p class="deck">These accounts boosted posts from two or more narratives within ten minutes of publication. All were created between ${esc(longDate(created[0]))} and ${esc(longDate(created[created.length - 1]))}, and ${word(loners)} of them belong to no community.</p>`;
+    h += `<p class="byline"><span>A pattern, not a verdict</span><span>A human reviews every account</span></p>`;
+    h += `<div class="classifieds">`;
+    rows.forEach((r) => { h += `<div class="ad"><b>${esc(r.account)}</b>Opened ${esc(longDate(r.created))}. ${r.fast_boosts} fast boosts across ${r.narratives} narratives. Communities: ${r.communities}.</div>`; });
+    out.innerHTML = h + "</div>" + queryBlock(Q.rings);
+  } catch (e) { fail(out, e); }
 }
 
-// ---- Cypher console ----
+// ---- Archive room ----
 function doCypher() {
   const out = $("#cypher-out");
   try {
     const rows = run($("#cypher-text").value);
-    if (!rows.length) { out.innerHTML = `<p class="meta">No rows.</p>`; return; }
+    if (!rows.length) { out.innerHTML = `<p class="legend">No rows.</p>`; return; }
     const cols = Object.keys(rows[0]);
     const cell = (v) => esc(typeof v === "object" && v !== null ? JSON.stringify(v).slice(0, 160) : v);
     out.innerHTML = `<table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.slice(0, 100).map((r) =>
-      `<tr>${cols.map((c) => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="meta">${rows.length} rows${rows.length > 100 ? " (first 100 shown)" : ""}</p>`;
-  } catch (e) { out.innerHTML = `<p class="error">${esc(e.message)}</p>`; }
+      `<tr>${cols.map((c) => `<td>${cell(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table><p class="legend">${rows.length} rows${rows.length > 100 ? " (first 100 shown)" : ""}</p>`;
+  } catch (e) { fail(out, e); }
 }
 
 // ---- wiring ----
-document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
-  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+const firstRun = { gaps: doGaps, rings: doRings, match: doMatch, network: doNetwork };
+document.querySelectorAll(".sections button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".sections button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
   document.querySelectorAll(".panel").forEach((p) => (p.hidden = p.id !== "tab-" + b.dataset.tab));
-  if (!db) return;
-  if (b.dataset.tab === "gaps" && !$("#gaps-out").innerHTML) doGaps();
-  if (b.dataset.tab === "rings" && !$("#rings-out").innerHTML) doRings();
-  if (b.dataset.tab === "match" && !$("#match-out").innerHTML) doMatch();
+  const t = b.dataset.tab;
+  if (!db || !firstRun[t]) return;
+  if (t === "network" ? !graph3d : !$(`#${t}-out`).innerHTML) firstRun[t]();
+  else if (t === "network") graph3d.width($("#net-3d").clientWidth);
 }));
 $("#run-trace").addEventListener("click", doTrace);
 $("#headline").addEventListener("change", doTrace);
 $("#run-match").addEventListener("click", doMatch);
 document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => { $("#match-text").value = b.dataset.example; doMatch(); }));
-$("#run-gaps").addEventListener("click", doGaps);
 $("#narrative").addEventListener("change", doGaps);
-$("#run-rings").addEventListener("click", doRings);
+$("#net-narrative").addEventListener("change", doNetwork);
+$("#net-ring").addEventListener("change", doNetwork);
 $("#run-cypher").addEventListener("click", doCypher);
-boot().catch((e) => { const s = $("#status"); s.textContent = "Could not start Relate: " + e.message; s.classList.add("err"); });
+boot().catch((e) => { const s = $("#status"); s.textContent = "The presses stopped: " + e.message; s.classList.add("err"); });

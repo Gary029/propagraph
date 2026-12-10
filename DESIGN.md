@@ -1,77 +1,80 @@
-# Propagraph design system
+# Propagraph design system: The Propagraph (newspaper edition)
 
-Propagraph borrows the *design language* of a print-style tech magazine (reference:
-the WIRED analysis in [VoltAgent/awesome-design-md](https://github.com/VoltAgent/awesome-design-md/tree/main/design-md/wired)),
-translated for an investigation tool. No brand assets, names, typefaces or logos are reused.
+The web view is a broadsheet newspaper. Each query result is written up as a story with a
+headline, deck, byline and columns, because Propagraph's users (fact-checkers, journalists,
+teachers) already read evidence in that form. It follows general broadsheet conventions; it
+does not copy any real newspaper's nameplate, slogan or typefaces.
 
 ## 1. Visual theme
 
-An evidence file, not a dashboard. Black ink on white paper, a tall serif for headlines,
-a clean sans for data, hairline rules between items, square corners. Colour appears only
-where it carries meaning: the type of source at each hop, and one red accent for the
-origin of a narrative.
+Newsprint paper, black ink, a blackletter nameplate, heavy serif headlines, a Franklin-style
+sans for labels, double rules under the masthead. Colour appears only where it carries meaning.
 
 ## 2. Colour roles
 
 | Role | Token | Value | Use |
 | --- | --- | --- | --- |
-| Ink | `--ink` | `#0b0b0b` | Headlines, primary text, primary buttons |
-| Ink soft | `--ink-soft` | `#2a2a2a` | Body copy |
-| Muted | `--muted` | `#6b6b6b` | Metadata, captions, dates |
-| Hairline | `--hairline` | `#e2e2e2` | Dividers, card borders |
-| Paper | `--paper` | `#ffffff` | Page background |
-| Paper soft | `--paper-soft` | `#f4f3ef` | Panels, code, hover |
-| Origin red | `--origin` | `#c8102e` | The root source of a chain; nothing else |
-| Anonymous | `--src-anonymous` | `#5b5b5b` | Source type badge |
-| Fringe | `--src-fringe` | `#b45309` | Source type badge |
-| Influencer | `--src-influencer` | `#7c3aed` | Source type badge |
-| Mainstream | `--src-mainstream` | `#1d4ed8` | Source type badge |
-| Fact-check | `--src-factcheck` | `#15803d` | Fact-check badge, "reached" state |
+| Paper | `--paper` | `#f5f0e6` | Page and 3D plate background |
+| Paper deep | `--paper-deep` | `#ece4d3` | Code, bar tracks, hover |
+| Ink | `--ink` | `#161513` | Headlines, rules, buttons, "never reached" communities |
+| Ink soft | `--ink-soft` | `#2b2925` | Body copy |
+| Grey | `--grey` | `#5f5a52` | Captions, datelines, metadata |
+| Faint rule | `--faint` | `#cfc5b2` | Column rules, dotted table rules |
+| Origin red | `--origin` | `#a4161a` | The origin of a claim, the laundering path, kickers |
+| Anonymous | `--anonymous` | `#4a4a4a` | Source-type tag |
+| Fringe | `--fringe` | `#9a5b13` | Source-type tag |
+| Influencer | `--influencer` | `#6b3fa0` | Source-type tag |
+| Mainstream | `--mainstream` | `#1f4e8c` | Source-type tag |
+| Fact-check | `--factcheck` | `#2f6b3a` | Fact-check reached a community |
 
 ## 3. Typography
 
 | Style | Family | Size / line | Weight |
 | --- | --- | --- | --- |
-| Display | "Instrument Serif", Georgia, serif | 56 / 56 | 400 |
-| Heading | "Instrument Serif", Georgia, serif | 32 / 36 | 400 |
-| Card title | "Inter", system-ui, sans-serif | 17 / 22 | 700 |
-| Body | "Source Serif 4", Georgia, serif | 17 / 26 | 400 |
-| Meta | "Inter", system-ui, sans-serif | 13 / 18, +0.4 tracking, uppercase for eyebrows | 600 |
-| Mono | "JetBrains Mono", ui-monospace, monospace | 13 / 20 | 400 |
+| Nameplate | UnifrakturMaguntia | 88 / 1 | 400 |
+| Headline | Playfair Display | 52 / 1.04 | 900 |
+| Deck | Playfair Display italic | 21 / 1.4 | 400 |
+| Body | Libre Caslon Text | 16 / 1.6 | 400 |
+| Kicker, labels, section bar | Libre Franklin, uppercase, 1.2–1.6 tracking | 11–13 | 700–800 |
+| Cypher | IBM Plex Mono | 13 / 1.6 | 400 |
 
 ## 4. Components
 
-- **Masthead**: wordmark in display serif, one-line tagline in meta, a 2px ink rule under it.
-- **Tabs**: meta type, ink underline 2px on the active tab, no pills.
-- **Buttons**: primary = ink fill, white text, 0 radius; outline = 1px ink border.
-- **Hop card**: hairline top border, eyebrow (hop number + source-type badge), card title (source name),
-  serif excerpt, technique chips. The origin card gets a 4px origin-red left rule.
-- **Technique chip**: 1px hairline border, meta type; a newly added technique shows a leading "+" in ink.
-- **Bar row** (debunk gaps): community name, a thin bar for exposed accounts, a green or red state label.
-- **Query block**: paper-soft panel with the exact Cypher that produced the view, in mono.
+- **Masthead**: two ear boxes, centred nameplate, dateline strip (volume, today's date, motto), double rule.
+- **Section bar**: uppercase labels separated by hairlines; the active one is underlined.
+- **Story**: red kicker, headline written from the query result, italic deck, byline strip.
+- **Route map**: the trace as a printed line diagram, origin in red.
+- **Dispatch**: one hop of the chain in a three-column flow; origin gets a red top rule.
+- **Pull quote**: heavy top rule, italic serif, the first technique added along the chain.
+- **Stamp**: rubber-stamp verdict on Claim Check ("Known narrative" in red, "No match on file" in green).
+- **Ledger row**: community, bar (shared the narrative vs shared the fact-check), verdict.
+- **Classifieds**: the amplifier accounts as small ads in four columns.
+- **3D plate**: framed figure with a key underneath and a caption that updates on click.
+- **Cypher drawer**: every story ends with the query that produced it.
 
 ## 5. Layout
 
-Single column, max width 880px, 24px gutters. Spacing scale 4 / 8 / 12 / 16 / 24 / 32 / 48.
-Sections are separated by hairlines, never by boxes with shadows.
+A single sheet, max width 1120px, on a darker desk background. Three text columns on desktop,
+two below 900px, one below 640px.
 
 ## 6. Elevation
 
-None. Depth comes from rules and whitespace. No shadows, no gradients.
+The sheet has one soft shadow to lift it off the desk. Nothing inside the sheet has a shadow;
+boxes use a double border instead.
 
 ## 7. Do and don't
 
-- Do show the Cypher behind every view: the evidence is the query.
-- Do keep colour for meaning only (source type, origin, reached or not).
-- Don't round corners, add drop shadows or use more than one accent.
-- Don't label a person or account as a propagandist; label sources by type only.
+- Do write headlines from the data ("in Nine Days"), never generic titles.
+- Do show the Cypher under every story.
+- Don't use colour for decoration.
+- Don't name a person as a propagandist; tag sources by type only.
 
 ## 8. Responsive
 
-Below 640px: display 40/42, cards full width, chips wrap, tabs scroll horizontally.
+Ears hide below 900px; nameplate shrinks to 44px on phones; the 3D plate drops to 420px tall.
 
 ## 9. Agent prompt guide
 
-"Editorial investigation page: white paper, black ink, tall serif headlines, sans metadata,
-hairline dividers, square corners. Colour only for source type badges and one red origin marker.
-Show the Cypher query under each result."
+"Broadsheet newspaper page: newsprint background, blackletter nameplate, Playfair Display headlines,
+Libre Caslon body, Libre Franklin uppercase labels, double rules, multi-column stories. Red only for
+the origin of a claim. Each result is a story with a data-driven headline and the Cypher underneath."

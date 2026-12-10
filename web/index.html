@@ -3,89 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Propagraph: trace how propaganda is laundered</title>
+<title>The Propagraph: following every claim back to where it began</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Libre+Franklin:wght@500;700;800&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header class="masthead">
-  <div class="wrap">
-    <p class="eyebrow">Relate by Neo4j Hackathon &middot; fictional demo data</p>
-    <h1 class="wordmark">Propagraph</h1>
-    <p class="tagline">Propaganda is laundered through a chain of sources. Propagraph shows the chain.</p>
-    <p id="status" class="status">Loading Relate (WebAssembly)&hellip;</p>
-  </div>
-</header>
-
-<nav class="tabs wrap" role="tablist">
-  <button role="tab" data-tab="trace" aria-selected="true">Trace origin</button>
-  <button role="tab" data-tab="match" aria-selected="false">Match a claim</button>
-  <button role="tab" data-tab="gaps" aria-selected="false">Debunk gaps</button>
-  <button role="tab" data-tab="rings" aria-selected="false">Amplifier rings</button>
-  <button role="tab" data-tab="cypher" aria-selected="false">Cypher</button>
-</nav>
-
-<main class="wrap">
-  <section id="tab-trace" class="panel">
-    <h2>Where did this headline come from?</h2>
-    <p class="lede">Pick a mainstream headline. Propagraph follows its <code>CITES</code> links back until it reaches a post that cites nothing: the origin.</p>
-    <div class="controls">
-      <label for="headline" class="meta">Headline</label>
-      <select id="headline"></select>
-      <button class="btn" id="run-trace">Trace</button>
+<div class="sheet">
+  <header class="masthead">
+    <div class="ears">
+      <div class="ear">
+        <strong>Fictional edition</strong>
+        Every outlet, account and claim in this paper is invented.
+      </div>
+      <h1 class="nameplate">The Propagraph</h1>
+      <div class="ear right">
+        <strong>Printed in your browser</strong>
+        by Relate, an embedded graph database, as WebAssembly.
+      </div>
     </div>
-    <div id="trace-out"></div>
-  </section>
-
-  <section id="tab-match" class="panel" hidden>
-    <h2>Is this a known narrative, reworded?</h2>
-    <p class="lede">Paste any post. Propagraph embeds it, searches the vector index on <code>Post.embedding</code>, then follows <code>EXPRESSES</code> to the narrative behind the nearest posts.</p>
-    <textarea id="match-text" rows="3">Foreign governments secretly designed the fluoride rules to make our kids weaker.</textarea>
-    <div class="controls">
-      <button class="btn" id="run-match">Match</button>
-      <button class="btn btn-outline" data-example="Rain and strong wind are expected on the coast this weekend.">Try an unrelated post</button>
-      <button class="btn btn-outline" data-example="Nobody believes the wheat crisis, the warehouses are full and the ministry just wants imports.">Try a grain rumour</button>
+    <div class="dateline">
+      <span>Vol. I &middot; No. 1</span>
+      <span id="today">Veridia</span>
+      <span>Following every claim back to where it began</span>
     </div>
-    <div id="match-out"></div>
-  </section>
+  </header>
 
-  <section id="tab-gaps" class="panel" hidden>
-    <h2>Who never saw the fact-check?</h2>
-    <p class="lede">For each community whose members shared the narrative, Propagraph checks whether any member also shared the fact-check that <code>DEBUNKS</code> it.</p>
-    <div class="controls">
-      <label for="narrative" class="meta">Narrative</label>
-      <select id="narrative"></select>
-      <button class="btn" id="run-gaps">Find gaps</button>
-    </div>
-    <div id="gaps-out"></div>
-  </section>
+  <nav class="sections" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="trace" aria-selected="true">Front Page</button>
+    <button role="tab" data-tab="network" aria-selected="false">The Network</button>
+    <button role="tab" data-tab="match" aria-selected="false">Claim Check</button>
+    <button role="tab" data-tab="gaps" aria-selected="false">Corrections</button>
+    <button role="tab" data-tab="rings" aria-selected="false">The Amplifiers</button>
+    <button role="tab" data-tab="cypher" aria-selected="false">Archive Room</button>
+  </nav>
+  <p id="status" class="pressline">Starting the presses: loading Relate (WebAssembly)&hellip;</p>
 
-  <section id="tab-rings" class="panel" hidden>
-    <h2>Who amplifies everything, instantly?</h2>
-    <p class="lede">Accounts that boosted posts from two or more narratives within ten minutes of publication. Patterns, not verdicts: a human reviews every account.</p>
-    <div class="controls"><button class="btn" id="run-rings">Find rings</button></div>
-    <div id="rings-out"></div>
-  </section>
+  <main>
+    <section id="tab-trace" class="panel">
+      <div class="assign">
+        <label for="headline">Choose a headline to investigate</label>
+        <select id="headline"></select>
+        <button class="btn" id="run-trace">Investigate</button>
+      </div>
+      <div id="trace-out"></div>
+    </section>
 
-  <section id="tab-cypher" class="panel" hidden>
-    <h2>Ask the graph anything</h2>
-    <p class="lede">The full graph is loaded in this tab, inside Relate's WebAssembly build. Nothing is sent to a server.</p>
-    <textarea id="cypher-text" rows="5" class="mono">MATCH (s:Source)-[:PUBLISHED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
+    <section id="tab-network" class="panel" hidden>
+      <p class="kicker">The Network &middot; in three dimensions</p>
+      <h2 class="headline">Inside the Web That Carried the Claim</h2>
+      <p class="deck">Every post that carried the narrative, the citations between them, the communities that shared it and the accounts that boosted it within minutes. Drag to turn it, scroll to zoom, click any point to read it.</p>
+      <div class="assign">
+        <label for="net-narrative">Narrative</label>
+        <select id="net-narrative"></select>
+        <label class="check"><input type="checkbox" id="net-ring"> Show the amplifier ring</label>
+      </div>
+      <figure class="plate">
+        <div id="net-3d" class="net-3d" aria-label="3D network of the narrative"></div>
+        <figcaption>
+          <span class="key"><i class="dot origin"></i>Origin and the laundering path (red thread)</span>
+          <span class="key"><i class="dot anonymous"></i>Anonymous</span>
+          <span class="key"><i class="dot fringe"></i>Fringe site</span>
+          <span class="key"><i class="dot influencer"></i>Influencer</span>
+          <span class="key"><i class="dot mainstream"></i>Mainstream</span>
+          <span class="key"><i class="sq reached"></i>Community reached by the fact-check</span>
+          <span class="key"><i class="sq missed"></i>Community the fact-check never reached</span>
+          <span class="key"><i class="dot ring"></i>Amplifier account</span>
+        </figcaption>
+      </figure>
+      <div id="net-caption" class="net-caption"></div>
+      <div id="net-out"></div>
+    </section>
+
+    <section id="tab-match" class="panel" hidden>
+      <p class="kicker">Claim Check</p>
+      <h2 class="headline">Is This a Story We Have Seen Before?</h2>
+      <p class="deck">Paste any post. The desk embeds it, searches the vector index of every post on file, then follows each match to the narrative behind it.</p>
+      <div class="letter">
+        <label for="match-text">The text in question</label>
+        <textarea id="match-text" rows="3">Foreign governments secretly designed the fluoride rules to make our kids weaker.</textarea>
+        <div class="assign">
+          <button class="btn" id="run-match">Check the claim</button>
+          <button class="btn btn-ghost" data-example="Rain and strong wind are expected on the coast this weekend.">Try a weather report</button>
+          <button class="btn btn-ghost" data-example="Nobody believes the wheat crisis, the warehouses are full and the ministry just wants imports.">Try a grain rumour</button>
+        </div>
+      </div>
+      <div id="match-out"></div>
+    </section>
+
+    <section id="tab-gaps" class="panel" hidden>
+      <div class="assign">
+        <label for="narrative">Narrative</label>
+        <select id="narrative"></select>
+      </div>
+      <div id="gaps-out"></div>
+    </section>
+
+    <section id="tab-rings" class="panel" hidden>
+      <div id="rings-out"></div>
+    </section>
+
+    <section id="tab-cypher" class="panel" hidden>
+      <p class="kicker">Archive Room</p>
+      <h2 class="headline">Ask the Archive Anything</h2>
+      <p class="deck">The whole graph sits in this browser tab inside Relate. Write Cypher, press Run. Nothing leaves your computer.</p>
+      <textarea id="cypher-text" rows="5" class="typewriter">MATCH (s:Source)-[:PUBLISHED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
 RETURN s.type AS source_type, count(DISTINCT p) AS posts, count(DISTINCT n) AS narratives
 ORDER BY posts DESC</textarea>
-    <div class="controls"><button class="btn" id="run-cypher">Run</button></div>
-    <div id="cypher-out"></div>
-  </section>
-</main>
+      <div class="assign"><button class="btn" id="run-cypher">Run</button></div>
+      <div id="cypher-out"></div>
+    </section>
+  </main>
 
-<footer class="footer">
-  <div class="wrap">
-    <p>Every outlet, account, person and claim on this page is fictional. Propagraph shows how a claim travelled; people decide what it means.</p>
-    <p class="meta">Built with Relate, an embedded graph database, running in your browser as WebAssembly.</p>
-  </div>
-</footer>
+  <footer class="colophon">
+    <div class="box">
+      <p class="kicker">Editor's note</p>
+      <p>Veridia and every outlet, account, person and claim in this paper are fictional. The Propagraph shows how a claim travelled; people decide what it means. It labels sources by type, never people as propagandists.</p>
+    </div>
+    <p class="small">Set in Libre Caslon, Playfair Display and Libre Franklin. Graph by Relate. 3D plates by 3d-force-graph.</p>
+  </footer>
+</div>
+<script src="vendor/3d-force-graph/3d-force-graph.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@ influencers and coordinated accounts, into the mainstream news, and finds the co
 never received the fact-check. It runs on [Relate](https://relatedb.ai), an embedded graph database,
 from the command line, from an AI agent over MCP, and in the browser as WebAssembly.
 
-![Trace view: a national headline traced 5 hops back to an anonymous blog](docs/trace.jpg)
+![Front page: a national headline traced 5 hops back to an anonymous blog](docs/trace.jpg)
 
 > All data in this repo is **fictional**: the country Veridia, its outlets, influencers, accounts and claims are invented.
 
@@ -113,16 +113,28 @@ python -m propagraph trace post-001 --json           # any command, as JSON
 python -m propagraph build                           # regenerate the store from the seeded generator
 ```
 
-**Browser view (Relate as WebAssembly, nothing to install)**
+**Browser view (Relate running as WebAssembly in the page)**
 
 ```bash
 python -m propagraph web                             # opens http://127.0.0.1:8077
 ```
 
-Five views: Trace origin, Match a claim, Debunk gaps, Amplifier rings, and a live Cypher console.
-Each view shows the Cypher that produced it.
+The web view is laid out as a newspaper, The Propagraph, with six sections:
 
-![Debunk gaps: 3 of 8 communities never saw the fact-check](docs/gaps.jpg)
+| Section | What it shows |
+| --- | --- |
+| Front Page | The trace of a headline back to its origin, hop by hop |
+| The Network | A 3D plate of every post, citation and community for one narrative, with the laundering path drawn as a red thread |
+| Claim Check | Paste any text; vector search says whether it is a known narrative |
+| Corrections | Which communities never saw the fact-check |
+| The Amplifiers | The accounts that boost every narrative within minutes |
+| Archive Room | A live Cypher console over the whole graph |
+
+Every section shows the Cypher that produced it. The 3D plate uses [3d-force-graph](https://github.com/vasturiano/3d-force-graph) (MIT), vendored in `web/vendor/`.
+
+![The Network: the narrative in 3D, with the laundering path as a red thread](docs/network.jpg)
+
+![Corrections: 3 of 8 communities never saw the fact-check](docs/gaps.jpg)
 
 **AI agents over MCP**
 
@@ -146,6 +158,7 @@ Any other MCP client can run `python -m propagraph.mcp_server` over stdio.
 | [`propagraph/queries.py`](propagraph/queries.py) | Every Cypher query, shared by the CLI, MCP server and web view |
 | [`web/graph.json`](web/graph.json) | Export of `propagraph.rl` for the browser (`python -m propagraph export-web`) |
 | [`web/vendor/relate/`](web/vendor/relate/) | Unmodified `@relate/relate-wasm` 1.6.0 (Apache-2.0), vendored for offline use |
+| [`web/vendor/3d-force-graph/`](web/vendor/3d-force-graph/) | Unmodified `3d-force-graph` 1.80.3 (MIT) for the 3D plate |
 
 ## How matching works
 
@@ -164,7 +177,7 @@ For real-world use, swap in a sentence-embedding model; the vector index and que
 
 ## Project files
 
-- [DESIGN.md](DESIGN.md): the design system for the web view (an editorial, print-magazine language).
+- [DESIGN.md](DESIGN.md): the design system for the web view (a broadsheet newspaper).
 - [LICENSE](LICENSE): MIT. The vendored Relate WASM build is Apache-2.0.
 
 Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) ("Context, connected").

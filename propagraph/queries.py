@@ -57,6 +57,23 @@ RETURN p.id AS post_id, p.title AS title, s.name AS source, n.id AS narrative_id
        toString(p.published) AS published
 ORDER BY published
 """.strip(),
+    "network_posts": """
+MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(s:Source)
+RETURN p.id AS id, p.title AS title, toString(p.published) AS published, s.name AS source, s.type AS source_type
+""".strip(),
+    "network_cites": """
+MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(a:Post)-[:CITES]->(b:Post)
+RETURN a.id AS source, b.id AS target
+""".strip(),
+    "network_communities": """
+MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:SHARED]-(:Account)-[:MEMBER_OF]->(c:Community)
+RETURN c.id AS community, c.name AS name, p.id AS post, count(*) AS shares
+""".strip(),
+    "network_ring": """
+MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative {id: $narrative_id})
+WHERE r.minutes_after <= 10 AND NOT (a)-[:MEMBER_OF]->(:Community)
+RETURN a.id AS account, a.handle AS handle, p.id AS post
+""".strip(),
     "stats": """
 MATCH (n) WITH labels(n)[0] AS label, count(*) AS c RETURN label, c ORDER BY label
 """.strip(),
