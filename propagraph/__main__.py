@@ -274,7 +274,7 @@ def main(argv=None):
     p = sub.add_parser("ask", help="plain-language question, answered by a local LLM (Ollama) writing Cypher")
     p.add_argument("question", nargs="?")
     p.add_argument("--eval", action="store_true", help="score 10 known questions with and without self-repair")
-    p.add_argument("--model", default="qwen2.5-coder:3b")
+    p.add_argument("--model", default="qwen2.5-coder:7b")
     p = sub.add_parser("techniques", help="AI propaganda-technique detector: label text, or --eval for held-out accuracy")
     p.add_argument("text", nargs="?")
     p.add_argument("--eval", action="store_true", help="recalibrate on half the demo posts, score on the other half")

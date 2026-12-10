@@ -32,24 +32,28 @@ Reproduce: `python -m propagraph techniques --eval`. Results: [technique-eval.js
 
 ## 2. Plain-language questions to Cypher
 
+**Models.** Qwen2.5-Coder 7B (default, about 4.7 GB) and 3B (about 2 GB), both through Ollama.
+
 **Method.** The local model receives the schema read from the store itself, one-line meanings of computed fields
 and three example queries, and writes one Cypher query. Relate plans it with `classify()` before anything runs
 (writes are refused) and runs it with a 5-second timeout. In **self-repair** mode, two kinds of feedback go back
 to the model, up to three tries:
 
 - Relate's own error text, which names the problem and often the fix;
-- result checks: no rows (with the schema direction of every relationship the query used) or only nulls
-  (nulls sort first in descending order).
+- result checks: no rows (with the schema direction of every relationship the query used), only nulls, or a
+  null at the top of a descending sort (Cypher sorts nulls first in DESC order).
 
-| 10 questions with known answers | Correct |
-| --- | ---: |
-| One shot | 6 / 10 |
-| With self-repair | **7 / 10** |
+| 10 questions with known answers | 3B one shot | 3B self-repair | 7B one shot | 7B self-repair |
+| --- | ---: | ---: | ---: | ---: |
+| Correct | 6 | 7 | 7 | **8** |
 
 Example of a repair (from `python -m propagraph ask "Which source has the highest influence score?"`):
 the first query returned only a null; the result check explained why; the second query returned
 Daily Sentinel Online, the right answer.
 
-The remaining misses are questions the 3B model misreads (counting clusters instead of reading `Cluster.size`).
-A larger local model (Qwen2.5-Coder 7B) would likely do better; the loop and the checks stay the same.
+The 7B's two remaining misses are an ambiguous question ("which source first published the claim behind
+post-001" read as "who published post-001") and the hardest one, which needs a "no path exists" pattern
+(communities that never received the fact-check). No query check can catch a valid query that answers a different
+reading of the question. The live-mode technique judge stays on the 3B model: it is twice as fast for hundreds of
+yes/no calls and its numbers above were measured with it.
 Reproduce: `python -m propagraph ask --eval`. Results: [ask-eval.json](ask-eval.json).

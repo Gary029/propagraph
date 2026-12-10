@@ -1,134 +1,270 @@
 {
- "no_repair": {
-  "correct": 6,
-  "of": 10,
-  "detail": [
-   {
-    "question": "Which source first published the claim behind post-001?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many hops is post-001 from its origin?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many narratives are in the graph?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many accounts are there?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which cluster is coordinated and how many accounts does it have?",
-    "correct": false,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which communities never shared the fact-check for fluoride-plot?",
-    "correct": false,
-    "tries": 1,
-    "error": "syntax error: parse error: unexpected token \"WHERE\""
-   },
-   {
-    "question": "Which source has the highest influence score?",
-    "correct": false,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many mainstream sources are there?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which propaganda technique is used by the most posts?",
-    "correct": false,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many posts cite another post?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   }
-  ]
+ "qwen2.5-coder:3b": {
+  "no_repair": {
+   "correct": 6,
+   "of": 10,
+   "detail": [
+    {
+     "question": "Which source first published the claim behind post-001?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many hops is post-001 from its origin?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many narratives are in the graph?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many accounts are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which cluster is coordinated and how many accounts does it have?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which communities never shared the fact-check for fluoride-plot?",
+     "correct": false,
+     "tries": 1,
+     "error": "syntax error: parse error: unexpected token \"WHERE\""
+    },
+    {
+     "question": "Which source has the highest influence score?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many mainstream sources are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which propaganda technique is used by the most posts?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many posts cite another post?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    }
+   ]
+  },
+  "repair": {
+   "correct": 7,
+   "of": 10,
+   "detail": [
+    {
+     "question": "Which source first published the claim behind post-001?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many hops is post-001 from its origin?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many narratives are in the graph?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many accounts are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which cluster is coordinated and how many accounts does it have?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which communities never shared the fact-check for fluoride-plot?",
+     "correct": false,
+     "tries": 3,
+     "error": "syntax error: parse error: unexpected token \"WHERE\""
+    },
+    {
+     "question": "Which source has the highest influence score?",
+     "correct": true,
+     "tries": 2,
+     "error": null
+    },
+    {
+     "question": "How many mainstream sources are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which propaganda technique is used by the most posts?",
+     "correct": false,
+     "tries": 3,
+     "error": null
+    },
+    {
+     "question": "How many posts cite another post?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    }
+   ]
+  }
  },
- "repair": {
-  "correct": 7,
-  "of": 10,
-  "detail": [
-   {
-    "question": "Which source first published the claim behind post-001?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many hops is post-001 from its origin?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many narratives are in the graph?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "How many accounts are there?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which cluster is coordinated and how many accounts does it have?",
-    "correct": false,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which communities never shared the fact-check for fluoride-plot?",
-    "correct": false,
-    "tries": 3,
-    "error": "syntax error: parse error: unexpected token \"WHERE\""
-   },
-   {
-    "question": "Which source has the highest influence score?",
-    "correct": true,
-    "tries": 2,
-    "error": null
-   },
-   {
-    "question": "How many mainstream sources are there?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   },
-   {
-    "question": "Which propaganda technique is used by the most posts?",
-    "correct": false,
-    "tries": 3,
-    "error": null
-   },
-   {
-    "question": "How many posts cite another post?",
-    "correct": true,
-    "tries": 1,
-    "error": null
-   }
-  ]
+ "qwen2.5-coder:7b": {
+  "no_repair": {
+   "correct": 7,
+   "of": 10,
+   "detail": [
+    {
+     "question": "Which source first published the claim behind post-001?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many hops is post-001 from its origin?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many narratives are in the graph?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many accounts are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which cluster is coordinated and how many accounts does it have?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which communities never shared the fact-check for fluoride-plot?",
+     "correct": false,
+     "tries": 1,
+     "error": "syntax error: UndefinedVariable: variable 'a' not defined"
+    },
+    {
+     "question": "Which source has the highest influence score?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many mainstream sources are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which propaganda technique is used by the most posts?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many posts cite another post?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    }
+   ]
+  },
+  "repair": {
+   "correct": 8,
+   "of": 10,
+   "detail": [
+    {
+     "question": "Which source first published the claim behind post-001?",
+     "correct": false,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many hops is post-001 from its origin?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many narratives are in the graph?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many accounts are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which cluster is coordinated and how many accounts does it have?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which communities never shared the fact-check for fluoride-plot?",
+     "correct": false,
+     "tries": 3,
+     "error": "syntax error: UndefinedVariable: variable 'a' not defined"
+    },
+    {
+     "question": "Which source has the highest influence score?",
+     "correct": true,
+     "tries": 2,
+     "error": null
+    },
+    {
+     "question": "How many mainstream sources are there?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "Which propaganda technique is used by the most posts?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    },
+    {
+     "question": "How many posts cite another post?",
+     "correct": true,
+     "tries": 1,
+     "error": null
+    }
+   ]
+  }
  }
 }

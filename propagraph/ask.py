@@ -8,7 +8,7 @@
 5. The model answers from the returned rows only.
 
 Nothing leaves the machine: the model runs in Ollama on localhost.
-Setup:  install Ollama (https://ollama.com), then `ollama pull qwen2.5-coder:3b`.
+Setup:  install Ollama (https://ollama.com), then `ollama pull qwen2.5-coder:7b` (or :3b on smaller GPUs).
 """
 import json
 import re
@@ -18,7 +18,7 @@ import urllib.request
 from .store import connect
 
 OLLAMA = "http://127.0.0.1:11434/api/chat"
-MODEL = "qwen2.5-coder:3b"
+MODEL = "qwen2.5-coder:7b"   # 8/10 with self-repair; qwen2.5-coder:3b scores 7/10 and is faster
 
 EXAMPLES = """
 Q: Where did post post-001 come from?
@@ -79,6 +79,9 @@ def result_problem(cypher: str, rows: list, schema_text: str):
     if all(all(v is None for v in r.values()) for r in rows):
         return ("The query returned only null values. Filter with WHERE x IS NOT NULL (nulls sort first in DESC "
                 "order) and return the name of what you found, not only the number.")
+    if re.search(r"ORDER\s+BY\s+.+\bDESC\b", cypher, re.I | re.S) and any(v is None for v in rows[0].values()):
+        return ("The top row has a null value: in Cypher, nulls sort first in DESC order. Add WHERE <sorted "
+                "property> IS NOT NULL before sorting.")
     return None
 
 

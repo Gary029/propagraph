@@ -259,16 +259,16 @@ python -m propagraph techniques "This is the biggest cover-up in history. Every 
 python -m propagraph techniques --eval
 ```
 
-**Ask in plain language.** A local language model (Ollama, Qwen2.5-Coder 3B) writes Cypher from the schema Relate
+**Ask in plain language.** A local language model (Ollama, Qwen2.5-Coder 7B) writes Cypher from the schema Relate
 reports; Relate's `classify()` refuses writes before anything runs; Relate's own error messages and result checks
-(no rows, only nulls) go back to the model, which repairs its query. 6 of 10 known questions right in one shot,
-**7 of 10 with self-repair**.
+(no rows, only nulls, a null at the top of a descending sort) go back to the model, which repairs its query.
+7 of 10 known questions right in one shot, **8 of 10 with self-repair** (the 3B model: 6 and 7).
 
 ```bash
 python -m propagraph ask "Which source has the highest influence score?"
 ```
 
-Setup: install [Ollama](https://ollama.com), then `ollama pull qwen2.5-coder:3b`.
+Setup: install [Ollama](https://ollama.com), then `ollama pull qwen2.5-coder:7b` (or `:3b` for smaller GPUs).
 
 ## Multilingual AI matching (optional)
 

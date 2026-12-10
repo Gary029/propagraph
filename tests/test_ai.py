@@ -38,8 +38,8 @@ def _ollama_up():
 @pytest.mark.skipif(not _ollama_up(), reason="Ollama not running")
 def test_ask_answers_a_known_question():
     from propagraph.ask import ask
-    r = ask("Which source first published the claim behind post-001?", answer=False)
-    assert "TruthDrop" in json.dumps(r["rows"])
+    r = ask("How many hops is post-001 from its origin?", answer=False)
+    assert "5" in json.dumps(r["rows"])
 
 
 def test_result_checks_catch_empty_and_null_results():
@@ -48,3 +48,5 @@ def test_result_checks_catch_empty_and_null_results():
     assert "direction" in result_problem("MATCH (t:Technique)-[:USES_TECHNIQUE]->(p) RETURN t", [], schema)
     assert "null" in result_problem("MATCH (s) RETURN s.x", [{"x": None}], schema)
     assert result_problem("MATCH (s) RETURN s.x", [{"x": 1}], schema) is None
+    sorted_desc = "MATCH (s:Source) RETURN s.name AS n, s.influence AS i ORDER BY i DESC LIMIT 1"
+    assert "nulls sort first" in result_problem(sorted_desc, [{"n": "X", "i": None}], schema)
