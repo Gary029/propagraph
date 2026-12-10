@@ -12,8 +12,6 @@ import json
 import re
 from pathlib import Path
 
-import numpy as np
-
 from . import semantic
 from .store import ROOT
 
@@ -83,6 +81,7 @@ def sentences(text: str) -> list[str]:
 
 
 def prototypes() -> dict:
+    import numpy as np  # optional dependency, with the AI extras
     global _proto
     if _proto is None:
         _proto = {}
@@ -94,6 +93,7 @@ def prototypes() -> dict:
 
 def scores(texts: list[str]) -> list[dict]:
     """For each text: technique -> best sentence similarity (raw cosine) and that sentence."""
+    import numpy as np
     protos = prototypes()
     sent_lists = [sentences(t) for t in texts]
     flat = [s for ss in sent_lists for s in ss]
