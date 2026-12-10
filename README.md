@@ -165,6 +165,8 @@ with GraphDatabase.driver("bolt://127.0.0.1:7687", auth=None) as drv:
     print(recs)   # [<Record hops=5 origin='TruthDrop (anonymous blog)'>]
 ```
 
+The same example as a script: `python examples/neo4j_driver.py` (with `python -m propagraph serve` running).
+
 To explore it in **Neo4j Browser**, run `relate serve --database propagraph.rl --read-only --bolt 7687 --auth neo4j:<a password you choose>`,
 open [browser.neo4j.io](https://browser.neo4j.io), and connect to `bolt://localhost:7687` with that user and password.
 
