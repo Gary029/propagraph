@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "propagraph": {
+      "command": "python",
+      "args": ["-m", "propagraph.mcp_server"]
+    }
+  }
+}

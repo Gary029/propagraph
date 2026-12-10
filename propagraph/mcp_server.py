@@ -1,0 +1,96 @@
+"""Propagraph MCP server: lets an AI agent (Claude Code, Cursor, ...) investigate the graph.
+
+Run:   python -m propagraph.mcp_server
+Every tool opens the Relate store read-only, so an agent can never alter the evidence.
+"""
+from mcp.server.fastmcp import FastMCP
+
+from . import queries as q
+from .store import DEFAULT_STORE, connect
+
+mcp = FastMCP("propagraph")
+
+
+def _db():
+    return connect(DEFAULT_STORE, read_only=True)
+
+
+@mcp.tool()
+def list_narratives() -> list:
+    """List every known narrative with its post count, first/last sighting and fact-checks."""
+    db = _db()
+    try:
+        return q.narratives(db)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def list_headlines() -> list:
+    """List mainstream posts that carry a narrative (good starting points for trace_origin)."""
+    db = _db()
+    try:
+        return q.headlines(db)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def trace_origin(post_id: str) -> dict:
+    """Follow a post's CITES links back to the origin of its claim.
+    Returns every hop (source, type, date, text) and the propaganda techniques added at each hop."""
+    db = _db()
+    try:
+        return q.trace(db, post_id)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def match_text(text: str, k: int = 5) -> dict:
+    """Check whether a piece of text is a known narrative, reworded (vector search + graph hop)."""
+    db = _db()
+    try:
+        return q.match(db, text, k)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def debunk_gaps(narrative_id: str) -> dict:
+    """Communities whose members shared a narrative, and whether its fact-check ever reached them."""
+    db = _db()
+    try:
+        return q.gaps(db, narrative_id)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def amplifier_rings() -> dict:
+    """Accounts that boosted 2+ narratives within 10 minutes of publication. Patterns, not verdicts."""
+    db = _db()
+    try:
+        return q.rings(db)
+    finally:
+        db.close()
+
+
+@mcp.tool()
+def run_cypher(query: str) -> list:
+    """Run a read-only Cypher query. Labels: Source, Post, Narrative, Technique, Account, Community,
+    FactCheck. Relationships: PUBLISHED, CITES, EXPRESSES, USES_TECHNIQUE, SHARED, AMPLIFIED,
+    MEMBER_OF, DEBUNKS. Results are capped at 100 rows."""
+    db = _db()
+    try:
+        return [r.to_dict() if hasattr(r, "to_dict") else dict(r) for r in db.execute(query).fetch(100)]
+    finally:
+        db.close()
+
+
+def main():
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

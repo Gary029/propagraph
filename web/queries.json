@@ -1,0 +1,41 @@
+{
+  "loads": {
+    "schema": [
+      "CREATE INDEX post_id IF NOT EXISTS FOR (p:Post) ON (p.id)",
+      "CREATE INDEX source_id IF NOT EXISTS FOR (s:Source) ON (s.id)",
+      "CREATE INDEX account_id IF NOT EXISTS FOR (a:Account) ON (a.id)",
+      "CREATE INDEX narrative_id IF NOT EXISTS FOR (n:Narrative) ON (n.id)",
+      "CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 256, `vector.similarity_function`: 'cosine'}}"
+    ],
+    "nodes": {
+      "sources": "UNWIND $rows AS r CREATE (:Source {id: r.id, name: r.name, type: r.type, followers: r.followers})",
+      "narratives": "UNWIND $rows AS r CREATE (:Narrative {id: r.id, summary: r.summary, topic: r.topic})",
+      "techniques": "UNWIND $rows AS r CREATE (:Technique {id: r.id, name: r.name, description: r.description})",
+      "communities": "UNWIND $rows AS r CREATE (:Community {id: r.id, name: r.name, region: r.region})",
+      "accounts": "UNWIND $rows AS r CREATE (:Account {id: r.id, handle: r.handle, created: datetime(r.created)})",
+      "factchecks": "UNWIND $rows AS r CREATE (:FactCheck {id: r.id, title: r.title, text: r.text, verdict: r.verdict, published: datetime(r.published)})",
+      "posts": "UNWIND $rows AS r CREATE (:Post {id: r.id, title: r.title, text: r.text, layer: r.layer, published: datetime(r.published), embedding: vector(r.embedding, 256, FLOAT32)})"
+    },
+    "rels": {
+      "published": "UNWIND $rows AS r MATCH (s:Source {id: r[0]}), (p:Post {id: r[1]}) CREATE (s)-[:PUBLISHED]->(p)",
+      "fc_published": "UNWIND $rows AS r MATCH (s:Source {id: r[0]}), (f:FactCheck {id: r[1]}) CREATE (s)-[:PUBLISHED]->(f)",
+      "cites": "UNWIND $rows AS r MATCH (a:Post {id: r[0]}), (b:Post {id: r[1]}) CREATE (a)-[:CITES]->(b)",
+      "expresses": "UNWIND $rows AS r MATCH (p:Post {id: r[0]}), (n:Narrative {id: r[1]}) CREATE (p)-[:EXPRESSES]->(n)",
+      "uses": "UNWIND $rows AS r MATCH (p:Post {id: r[0]}), (t:Technique {id: r[1]}) CREATE (p)-[:USES_TECHNIQUE]->(t)",
+      "member_of": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (c:Community {id: r[1]}) CREATE (a)-[:MEMBER_OF]->(c)",
+      "shared": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (p:Post {id: r[1]}) MERGE (a)-[:SHARED]->(p)",
+      "shared_fc": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (f:FactCheck {id: r[1]}) MERGE (a)-[:SHARED]->(f)",
+      "amplified": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (p:Post {id: r[1]}) CREATE (a)-[:AMPLIFIED {minutes_after: r[2]}]->(p)",
+      "debunks": "UNWIND $rows AS r MATCH (f:FactCheck {id: r[0]}), (n:Narrative {id: r[1]}) CREATE (f)-[:DEBUNKS]->(n)"
+    }
+  },
+  "cypher": {
+    "trace": "MATCH p = (start:Post {id: $post_id})-[:CITES]->*(root:Post)\nWHERE NOT (root)-[:CITES]->()\nWITH p ORDER BY length(p) DESC LIMIT 1\nUNWIND range(0, length(p)) AS i\nWITH p, i, nodes(p)[i] AS post\nMATCH (s:Source)-[:PUBLISHED]->(post)\nOPTIONAL MATCH (post)-[:USES_TECHNIQUE]->(t:Technique)\nWITH p, i, post, s, t ORDER BY t.name\nRETURN length(p) - i AS hop, post.id AS post_id, post.title AS title, post.text AS text,\n       toString(post.published) AS published, s.name AS source, s.type AS source_type,\n       s.followers AS followers, collect(t.name) AS techniques\nORDER BY hop",
+    "match": "MATCH (p:Post)\nSEARCH p IN (VECTOR INDEX post_embedding FOR vector($embedding, 256, FLOAT32) LIMIT $k) SCORE AS score\nMATCH (s:Source)-[:PUBLISHED]->(p)\nOPTIONAL MATCH (p)-[:EXPRESSES]->(n:Narrative)\nRETURN p.id AS post_id, p.title AS title, round(score, 3) AS score, s.name AS source, s.type AS source_type,\n       n.id AS narrative_id, n.summary AS narrative\nORDER BY score DESC",
+    "gaps": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(:Post)<-[:SHARED]-(a:Account)-[:MEMBER_OF]->(c:Community)\nWITH n, c, count(DISTINCT a) AS exposed\nOPTIONAL MATCH (c)<-[:MEMBER_OF]-(r:Account)-[:SHARED]->(:FactCheck)-[:DEBUNKS]->(n)\nWITH c, exposed, count(DISTINCT r) AS reached\nRETURN c.name AS community, c.region AS region, exposed, reached, reached > 0 AS fact_check_arrived\nORDER BY fact_check_arrived, exposed DESC",
+    "rings": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nWHERE r.minutes_after <= 10\nWITH a, count(DISTINCT n) AS narratives, count(DISTINCT p) AS fast_boosts\nWHERE narratives >= 2\nOPTIONAL MATCH (a)-[:MEMBER_OF]->(c:Community)\nRETURN a.handle AS account, toString(date(a.created)) AS created, narratives, fast_boosts,\n       count(c) AS communities\nORDER BY fast_boosts DESC, account",
+    "narratives": "MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)\nWITH n, count(p) AS posts, min(p.published) AS first_seen, max(p.published) AS last_seen\nOPTIONAL MATCH (f:FactCheck)-[:DEBUNKS]->(n)\nRETURN n.id AS id, n.summary AS summary, posts, toString(first_seen) AS first_seen,\n       toString(last_seen) AS last_seen, collect(f.title) AS fact_checks\nORDER BY first_seen",
+    "headlines": "MATCH (s:Source {type: 'mainstream'})-[:PUBLISHED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nRETURN p.id AS post_id, p.title AS title, s.name AS source, n.id AS narrative_id,\n       toString(p.published) AS published\nORDER BY published",
+    "stats": "MATCH (n) WITH labels(n)[0] AS label, count(*) AS c RETURN label, c ORDER BY label"
+  }
+}

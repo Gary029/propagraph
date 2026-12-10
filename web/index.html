@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Propagraph: trace how propaganda is laundered</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Inter:wght@400;600;700&family=JetBrains+Mono&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Relate by Neo4j Hackathon &middot; fictional demo data</p>
+    <h1 class="wordmark">Propagraph</h1>
+    <p class="tagline">Propaganda is laundered through a chain of sources. Propagraph shows the chain.</p>
+    <p id="status" class="status">Loading Relate (WebAssembly)&hellip;</p>
+  </div>
+</header>
+
+<nav class="tabs wrap" role="tablist">
+  <button role="tab" data-tab="trace" aria-selected="true">Trace origin</button>
+  <button role="tab" data-tab="match" aria-selected="false">Match a claim</button>
+  <button role="tab" data-tab="gaps" aria-selected="false">Debunk gaps</button>
+  <button role="tab" data-tab="rings" aria-selected="false">Amplifier rings</button>
+  <button role="tab" data-tab="cypher" aria-selected="false">Cypher</button>
+</nav>
+
+<main class="wrap">
+  <section id="tab-trace" class="panel">
+    <h2>Where did this headline come from?</h2>
+    <p class="lede">Pick a mainstream headline. Propagraph follows its <code>CITES</code> links back until it reaches a post that cites nothing: the origin.</p>
+    <div class="controls">
+      <label for="headline" class="meta">Headline</label>
+      <select id="headline"></select>
+      <button class="btn" id="run-trace">Trace</button>
+    </div>
+    <div id="trace-out"></div>
+  </section>
+
+  <section id="tab-match" class="panel" hidden>
+    <h2>Is this a known narrative, reworded?</h2>
+    <p class="lede">Paste any post. Propagraph embeds it, searches the vector index on <code>Post.embedding</code>, then follows <code>EXPRESSES</code> to the narrative behind the nearest posts.</p>
+    <textarea id="match-text" rows="3">Foreign governments secretly designed the fluoride rules to make our kids weaker.</textarea>
+    <div class="controls">
+      <button class="btn" id="run-match">Match</button>
+      <button class="btn btn-outline" data-example="Rain and strong wind are expected on the coast this weekend.">Try an unrelated post</button>
+      <button class="btn btn-outline" data-example="Nobody believes the wheat crisis, the warehouses are full and the ministry just wants imports.">Try a grain rumour</button>
+    </div>
+    <div id="match-out"></div>
+  </section>
+
+  <section id="tab-gaps" class="panel" hidden>
+    <h2>Who never saw the fact-check?</h2>
+    <p class="lede">For each community whose members shared the narrative, Propagraph checks whether any member also shared the fact-check that <code>DEBUNKS</code> it.</p>
+    <div class="controls">
+      <label for="narrative" class="meta">Narrative</label>
+      <select id="narrative"></select>
+      <button class="btn" id="run-gaps">Find gaps</button>
+    </div>
+    <div id="gaps-out"></div>
+  </section>
+
+  <section id="tab-rings" class="panel" hidden>
+    <h2>Who amplifies everything, instantly?</h2>
+    <p class="lede">Accounts that boosted posts from two or more narratives within ten minutes of publication. Patterns, not verdicts: a human reviews every account.</p>
+    <div class="controls"><button class="btn" id="run-rings">Find rings</button></div>
+    <div id="rings-out"></div>
+  </section>
+
+  <section id="tab-cypher" class="panel" hidden>
+    <h2>Ask the graph anything</h2>
+    <p class="lede">The full graph is loaded in this tab, inside Relate's WebAssembly build. Nothing is sent to a server.</p>
+    <textarea id="cypher-text" rows="5" class="mono">MATCH (s:Source)-[:PUBLISHED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
+RETURN s.type AS source_type, count(DISTINCT p) AS posts, count(DISTINCT n) AS narratives
+ORDER BY posts DESC</textarea>
+    <div class="controls"><button class="btn" id="run-cypher">Run</button></div>
+    <div id="cypher-out"></div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p>Every outlet, account, person and claim on this page is fictional. Propagraph shows how a claim travelled; people decide what it means.</p>
+    <p class="meta">Built with Relate, an embedded graph database, running in your browser as WebAssembly.</p>
+  </div>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
