@@ -1,0 +1,13 @@
+entity                                    total  created  updated  skipped  warn  merge key  policy  batches
+Analyst                                       4        0        4        0     0  name       add           1
+Cluster                                       1        0        1        0     0  id         add           1
+Community                                     3        0        3        0     0  id         add           1
+Finding                                      28        0       28        0     0  key        add           1
+Narrative                                     3        0        3        0     0  id         add           1
+Post                                         59        0       59        0     0  id         add           1
+(Finding)-[:CITES_EVIDENCE]->(Cluster)        1        0        1        0     0             add           1
+(Finding)-[:CITES_EVIDENCE]->(Community)      7        0        7        0     0             add           1
+(Finding)-[:CITES_EVIDENCE]->(Narrative)      7        0        7        0     0             add           1
+(Finding)-[:CITES_EVIDENCE]->(Post)         110        0      110        0     0             add           1
+(Analyst)-[:FILED]->(Finding)                34        0       34        0     0             add           1
+pushed 257 rows in 11 statements (750993 bytes) in 3757 ms

@@ -8,4 +8,4 @@ __pycache__/
 bench/
 data/claimreview.json
 neo4j.env
-aura-mirror.rl
+.share/

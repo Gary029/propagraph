@@ -31,10 +31,31 @@ def serve(bolt: int = 7687, http: int = 7474, auth: str = "none") -> int:
     return subprocess.call(cmd)
 
 
+VECTOR_PROPS = ("embedding", "semantic")
+
+
+def share_copy() -> Path:
+    """A vector-free copy of the desk store for sharing. Vectors are local search indexes: the team graph needs the
+    findings and their evidence, and float vectors do not survive a round trip through Aura's list storage."""
+    import relate
+    out = ROOT / ".share" / "desk-share.rl"
+    if out.parent.exists():
+        shutil.rmtree(out.parent)
+    out.parent.mkdir()
+    subprocess.run([relate_bin(), "clone", str(DESK), str(out)], check=True, capture_output=True)
+    db = relate.connect(str(out))
+    try:
+        db.execute("MATCH (p:Post) REMOVE p.embedding, p.semantic").consume()
+    finally:
+        db.close()
+    return out
+
+
 def push(dry_run: bool = True, env: Path = ENV) -> int:
     if not env.exists():
         raise SystemExit(f"{env.name} not found: copy neo4j.env.example to neo4j.env and fill in your Aura details.")
-    cmd = [relate_bin(), "push", "--to", str(env), "--database", str(DESK), "--query", FINDINGS]
+    cmd = [relate_bin(), "push", "--to", str(env), "--database", str(share_copy()), "--query", FINDINGS,
+           "--nodes-update", "Post=replace"]   # replace: also clears vectors pushed by earlier versions
     return subprocess.call(cmd + (["--dry-run"] if dry_run else []))
 
 

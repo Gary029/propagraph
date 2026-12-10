@@ -34,7 +34,7 @@ What to look for, each with its evidence:
 - **Real news, read article by article:** 47 of 78 reports on one claim were a single syndicated story ([live mode](#live-mode-real-news-coverage)).
 - **Local AI with held-out numbers:** technique detection at precision 0.92 / recall 0.88; a local LLM writes Cypher and repairs it from Relate's own errors, 8 of 10 correct ([local AI](#local-ai-that-does-analysis)).
 - **Several agents, one graph:** parallel read-only snapshots, one transactional writer, whole-report rollback ([desk](#investigation-desk-several-agents-one-graph)).
-- **Neo4j's own tools:** the official driver over `relate serve` (Bolt), Relate's MCP, an idempotent Aura push ([ecosystem](#works-with-the-neo4j-ecosystem)).
+- **Neo4j's own tools:** the official driver over `relate serve` (Bolt), Relate's MCP, and a tested Aura round trip, push and pull ([ecosystem](#works-with-the-neo4j-ecosystem)).
 - **Scale:** 50 times the data (176,418 relationships), trace still 1.3 ms ([benchmark](#does-it-scale)).
 
 **Contents:** [Use case](#use-case) · [How it uses Relate](#how-it-uses-relate) · [Setup](#setup-and-run) ·
@@ -211,8 +211,11 @@ python -m propagraph aura push
 python -m propagraph aura pull --kind origin     # into aura-mirror.rl
 ```
 
-Every label merges on a Relate uniqueness constraint, so pushing twice lands the same graph
-([dry-run plan](docs/aura-push-dry-run.txt): 257 rows across 11 entity types).
+Run against a real AuraDB Free instance: the push sent 257 rows in 3.4 s; a second push created 0 and updated 257
+(idempotent, because every label merges on a Relate uniqueness constraint); the pull brought the 20 origin findings,
+their 26 confirmations and their evidence back into [`aura-mirror.rl`](aura-mirror.rl). Vectors stay local: the push
+sends a copy made with `relate clone` without them, after the first attempt showed that Aura's 64-bit lists cannot
+come back into Relate's 32-bit vectors without losing precision ([round-trip notes](docs/aura-round-trip.md)).
 
 **neo4j-viz**: `python -m propagraph viz` renders the laundering chain and the coordinated ring as Neo4j's interactive
 graph view ([docs/viz-trace.html](docs/viz-trace.html), [docs/viz-ring.html](docs/viz-ring.html)) straight from a
