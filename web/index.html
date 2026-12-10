@@ -58,7 +58,7 @@
 
     <section id="tab-network" role="tabpanel" aria-labelledby="tab-btn-network" tabindex="0" class="panel t-panel-slide" hidden data-open="false">
       <h2 class="headline">Inside the Web That Carried the Claim</h2>
-      <p class="deck">Every post that carried the narrative, the citations between them, the communities that shared it and the accounts that boosted it within minutes. Drag to turn it, scroll to zoom, click any point to read it.</p>
+      <p class="deck">Every post, citation, community and fast-boosting account behind one narrative. Drag to turn, scroll to zoom, click to read.</p>
       <div class="assign">
         <label for="net-narrative">Narrative</label>
         <select id="net-narrative"></select>
@@ -83,7 +83,7 @@
 
     <section id="tab-match" role="tabpanel" aria-labelledby="tab-btn-match" tabindex="0" class="panel t-panel-slide" hidden data-open="false">
       <h2 class="headline">Is This a Story We Have Seen Before?</h2>
-      <p class="deck">Paste any post. The desk embeds it, searches the vector index of every post on file, then follows each match to the narrative behind it.</p>
+      <p class="deck">Paste any post. The desk finds the closest posts on file and the narrative behind them.</p>
       <div class="letter">
         <label for="match-text">The text in question</label>
         <textarea id="match-text" rows="3">Foreign governments secretly designed the fluoride rules to make our kids weaker.</textarea>
@@ -123,7 +123,7 @@ ORDER BY posts DESC</textarea>
     <section id="tab-live" role="tabpanel" aria-labelledby="tab-btn-live" tabindex="0" class="panel t-panel-slide" hidden data-open="false">
       <h2 class="headline">Check the Wires</h2>
       <p class="byline"><span>Real coverage from the GDELT news archive</span><span>65 languages</span></p>
-      <p class="deck">Type a claim. The desk asks GDELT, a free global news index, for headlines that mention it, loads them into a second Relate graph in this tab, and runs the same kind of queries as the rest of the paper.</p>
+      <p class="deck">Type a claim. The desk pulls real coverage from GDELT, a global news index, and graphs it in this tab.</p>
       <div class="letter">
         <label for="live-claim">The claim</label>
         <textarea id="live-claim" rows="2">vaccine autism</textarea>
@@ -142,7 +142,7 @@ ORDER BY posts DESC</textarea>
         </div>
       </div>
       <div class="box warn">
-        <p><b>Read this first.</b> These are real outlets. GDELT gives headlines and the time it first saw each one, not article text or links. The near-duplicate links below are inferred from headline wording and timing; they do not show that any outlet copied another. GDELT limits requests heavily, so a check can take a minute.</p>
+        <p><b>Real outlets, careful wording.</b> Links between articles are read from the pages; near-duplicates are inferred from wording, not proof of copying. GDELT rate-limits, so a live check can take a minute; the saved edition opens at once.</p>
       </div>
       <p id="live-status" class="pressline"></p>
       <div id="live-out"></div>

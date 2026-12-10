@@ -308,12 +308,13 @@ function doRings() {
     const coord = clusters.filter((c) => c.coordinated), organic = clusters.filter((c) => !c.coordinated);
     const flagged = coord.reduce((s, c) => s + c.size, 0);
     let h = `<h2 class="headline">${cap(word(flagged))} Accounts Move as One</h2>`;
-    h += `<p class="deck">The desk linked every pair of accounts that boosted the same post within ten minutes of each other, then let Louvain community detection find the groups. ${cap(word(clusters.length))} groups emerged. ${cap(word(coord.length))} ${coord.length === 1 ? "is" : "are"} dense, fast and made of accounts opened within days of each other; ${word(organic.length)} ${organic.length === 1 ? "is a group of real fans" : "are groups of real fans"} who simply react quickly.</p>`;
+    h += `<p class="deck">Accounts that boost the same post within ten minutes are linked; Louvain finds the groups. ${cap(word(coord.length))} ${coord.length === 1 ? "looks" : "look"} coordinated, ${word(organic.length)} organic.</p>`;
     h += `<p class="byline"><span>Network analysis &middot; a pattern, not a verdict</span><span>A fixed rule would flag ${rule}</span></p>`;
     clusters.forEach((c) => {
       const members = run(Q.cluster_members, { cluster_id: c.cluster });
       h += `<div class="box"><h3 class="headline small"><span style="color:${c.coordinated ? "var(--origin)" : "var(--factcheck)"}">${c.coordinated ? "Coordinated" : "Organic"}:</span> ${word(c.size)} accounts, ${c.coordinated ? `opened within ${c.created_span_days} days` : `opened over ${Math.round(c.created_span_days / 365)} years`}</h3>
-        <p>Density ${c.density} (1.0 means every pair boosts together). Median time to boost: ${c.median_minutes} minutes. Narratives boosted: ${c.narratives}. Communities: ${esc(c.communities.join(", ") || "none")}.</p>
+        <div class="figures"><div${c.coordinated ? ' class="alarm"' : ""}><b>${c.created_span_days >= 730 ? Math.round(c.created_span_days / 365) + " yrs" : c.created_span_days + (c.created_span_days === 1 ? " day" : " days")}</b><span>First to last account opened</span></div><div><b>${c.density}</b><span>Density (1 = all pairs)</span></div><div><b>${c.median_minutes} min</b><span>Median time to boost</span></div><div><b>${c.narratives}</b><span>Narratives boosted</span></div></div>
+        <p class="legend">Communities: ${esc(c.communities.join(", ") || "none")}.</p>
         <div class="classifieds">${members.map((m) => `<div class="ad"><b>${esc(m.account)}</b>Opened ${esc(longDate(m.created + "T00:00:00"))}${m.community ? ". " + esc(m.community) : ""}</div>`).join("")}</div></div>`;
     });
     out.innerHTML = h + queryBlock([Q.clusters, Q.cluster_members].join("\n\n"));
@@ -386,6 +387,15 @@ async function fetchGdelt(query, timespan) {
   throw new Error("GDELT is refusing requests right now. Try again in a few minutes, or open the saved edition.");
 }
 
+// A report block: heavy rule, headline, one-line deck, body.
+const report = (title, deck, body) => `<section class="report"><h3 class="headline small">${title}</h3>${deck ? `<p class="deck">${deck}</p>` : ""}${body}</section>`;
+// A table that shows its first rows and folds the rest away.
+function foldTable(head, rows, show = 6) {
+  const t = (rs) => `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rs.join("")}</tbody></table></div>`;
+  if (rows.length <= show + 2) return t(rows);
+  return t(rows.slice(0, show)) + `<details class="more"><summary>Show all ${rows.length}</summary>${t(rows.slice(show))}</details>`;
+}
+
 function renderLive(claim, data, derived = null) {
   const ldb = new RelateDb();
   const lrun = (q, p = null) => { const r = JSON.parse(ldb.execute(q, p ? JSON.stringify(p) : null)); if (r.error) throw new Error(r.error); return r.rows; };
@@ -411,48 +421,41 @@ function renderLive(claim, data, derived = null) {
   const miss = gaps.filter((g) => !g.fact_check_published);
   const days = Math.max(1, Math.round((Date.parse(s.last_seen) - Date.parse(s.first_seen)) / 864e5));
   let h = `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"}${s.languages > 1 ? ` and ${cap(word(s.languages))} Languages` : ""} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
-  h += `<p class="deck">${s.outlets} outlets carried it. GDELT first saw it on ${esc(longDate(s.first_seen))}. The desk found ${word(s.fact_checks)} fact-check${s.fact_checks === 1 ? "" : "s"}${miss.length ? `, and none was published in ${word(miss.length)} of the countries where the claim ran` : ""}.</p>`;
+  const fig = (n, label, alarm = false) => `<div${alarm ? ' class="alarm"' : ""}><b>${n}</b><span>${label}</span></div>`;
+  h += `<div class="figures">${fig(s.articles, "Articles")}${fig(s.outlets, "Outlets")}${fig(s.countries, "Countries")}${fig(s.languages, "Languages")}${fig(s.fact_checks, "Fact-checks in coverage", !s.fact_checks)}${fig(miss.length, "Countries with no fact-check", miss.length > 0)}</div>`;
   const maxD = Math.max(...daily.map((d) => d.articles));
   h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
   h += `<p class="route-caption">Headlines per day, ${esc(longDate(daily[0].day + "T00:00:00"))} to ${esc(longDate(daily[daily.length - 1].day + "T00:00:00"))}.</p>`;
   h += `<div class="columns">`;
-  h += `<p class="dropcap">The first headline GDELT found came from ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}. The earliest ten are listed here as the wire printed them, each linked to its source.</p>`;
+  h += `<p class="dropcap">First seen at ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}, ${esc(longDate(first[0].published))}. The earliest ten, as the wire printed them.</p>`;
   first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
   h += `</div>`;
   if (derived) {
     const cov = lrun(QL.cypher.live_link_coverage)[0], cited = lrun(QL.cypher.live_cited_sources), cits = lrun(QL.cypher.live_citations);
     const synd = lrun(QL.cypher.live_syndication);
-    h += `<h3 class="headline small">What the Coverage Cites</h3><p class="deck">The desk read ${cov.pages_read} of ${cov.articles} article pages and kept the links inside their paragraphs. These are real, observed links, not inferences.</p>`;
-    if (cited.length) {
-      h += `<table><thead><tr><th>Linked outlet</th><th class="num">Articles linking</th><th class="num">Links</th></tr></thead><tbody>`;
-      cited.forEach((r) => { h += `<tr><td>${esc(r.domain)}${r.source_type === "factcheck" ? ' <span class="tag factcheck">fact-check</span>' : ""}</td><td class="num">${r.citing_articles}</td><td class="num">${r.links}</td></tr>`; });
-      h += `</tbody></table>`;
-    }
-    synd.forEach((r) => {
-      h += `<div class="box"><h3 class="headline small">One story, ${r.articles} articles: "${esc(r.example_title)}"</h3><p>${r.articles} articles on ${r.outlets} outlets cite exactly the same sources (${esc(r.fingerprint.join(", "))}): one story republished, not ${r.outlets} independent reports. Among them: ${esc(r.example_outlets.join(", "))}.</p></div>`;
-    });
-    if (cits.length) {
-      h += `<p class="legend">Articles in this set that cite each other directly:</p><table><tbody>`;
-      cits.forEach((c) => { h += `<tr><td>${esc(c.from_outlet)}</td><td>cites</td><td>${esc(c.to_outlet)}${c.to_factcheck ? ' <span class="tag factcheck">fact-check</span>' : ""}</td></tr>`; });
-      h += `</tbody></table>`;
+    let body = "";
+    if (cited.length) body += foldTable(`<th>Linked outlet</th><th class="num">Articles linking</th><th class="num">Links</th>`,
+      cited.map((r) => `<tr><td>${esc(r.domain)}${r.source_type === "factcheck" ? ' <span class="tag factcheck">fact-check</span>' : ""}</td><td class="num">${r.citing_articles}</td><td class="num">${r.links}</td></tr>`));
+    if (cits.length) body += `<p class="legend">Articles here that cite each other directly:</p>` + foldTable(`<th>Article</th><th></th><th>Cites</th>`,
+      cits.map((c) => `<tr><td>${esc(c.from_outlet)}</td><td>cites</td><td>${esc(c.to_outlet)}${c.to_factcheck ? ' <span class="tag factcheck">fact-check</span>' : ""}</td></tr>`));
+    h += report("What the Coverage Cites", `Links read from ${cov.pages_read} of ${cov.articles} article pages: observed, not inferred.`, body);
+    if (synd.length) {
+      h += report("Republished, Not Reported", "Articles that cite exactly the same sources are one story copied, not independent reports.",
+        synd.map((r) => `<div class="box"><p class="figure-line"><b>${r.articles} articles, one story:</b> "${esc(r.example_title)}"</p><p class="legend">Same sources: ${esc(r.fingerprint.join(", "))}. Among the outlets: ${esc(r.example_outlets.join(", "))}.</p></div>`).join(""));
     }
   }
   if (chain.length > 1) {
-    h += `<h3 class="headline small">Near-Duplicate Headlines</h3><p class="deck">Each step links a headline to an earlier one in the same language, within 72 hours, whose wording scores at least 0.8 on a 0 to 1 similarity scale: the sign of syndicated or copied copy. Inferred from wording, not proven.</p>`;
-    h += `<table><thead><tr><th>Step</th><th>Seen</th><th>Outlet</th><th>Headline</th><th class="num">Similarity</th></tr></thead><tbody>`;
-    [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
-    h += `</tbody></table>`;
+    h += report("Near-Duplicate Headlines", "Same wording (0.8+) within 72 hours: likely copied copy, inferred, not proven.",
+      foldTable(`<th>Step</th><th>Seen</th><th>Outlet</th><th>Headline</th><th class="num">Similarity</th>`,
+        [...chain].reverse().map((r) => `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`)));
   }
   const langs = lrun(QL.cypher.live_languages), same = lrun(QL.cypher.live_same_story);
-  if (langs.length > 1) {
-    h += `<h3 class="headline small">How It Crossed Languages</h3><p class="deck">First sighting in each language. Articles marked "AI" were recognised by the multilingual model, not by shared words.</p>`;
-    h += `<table><thead><tr><th>First seen</th><th>Language</th><th class="num">Articles</th><th class="num">By AI</th><th>Countries</th></tr></thead><tbody>`;
-    langs.forEach((r) => { h += `<tr><td>${esc(longDate(r.first_seen))}</td><td>${esc(r.language)}</td><td class="num">${r.articles}</td><td class="num">${r.matched_by_ai}</td><td>${esc(r.countries.filter(Boolean).join(", "))}</td></tr>`; });
-    h += `</tbody></table>`;
+  if (langs.length > 1 || same.length) {
+    let body = langs.length > 1 ? foldTable(`<th>First seen</th><th>Language</th><th class="num">Articles</th><th class="num">By AI</th><th>Countries</th>`,
+      langs.map((r) => `<tr><td>${esc(longDate(r.first_seen))}</td><td>${esc(r.language)}</td><td class="num">${r.articles}</td><td class="num">${r.matched_by_ai}</td><td>${esc(r.countries.filter(Boolean).join(", "))}</td></tr>`)) : "";
+    body += same.slice(0, 4).map((r) => `<div class="box"><p><b>Same story, ${esc(r.earlier_language)} to ${esc(r.language)}.</b><br><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} (0.5 to 1), within 72 hours. Inferred by the multilingual model.</p></div>`).join("");
+    h += report("How It Crossed Languages", `First sighting in each language. "By AI": matched on meaning, not shared words.`, body);
   }
-  same.slice(0, 4).forEach((r) => {
-    h += `<div class="box"><p><b>Same story, ${esc(r.earlier_language)} to ${esc(r.language)}.</b><br><b>${esc(r.earlier_outlet)}</b>: ${esc(r.earlier_title)}<br><b>${esc(r.outlet)}</b>: ${esc(r.title)}</p><p class="legend">Meaning similarity ${r.similarity} on a 0.5 to 1 scale, within 72 hours. Inferred by the multilingual model.</p></div>`;
-  });
   if (derived?.techniques?.length) {
     const agg = {};
     derived.techniques.forEach((t) => {
@@ -460,23 +463,20 @@ function renderLive(claim, data, derived = null) {
       a.sentences.add(t.sentence); a.articles.add(t.post);
     });
     const rowsT = Object.entries(agg).map(([name, a]) => [name, a.sentences.size, a.articles.size]).sort((x, y) => y[1] - x[1] || y[2] - x[2]);
-    h += `<h3 class="headline small">Sentences Flagged for Review</h3><p class="deck">Two local models read every article: a multilingual model proposed ${derived.technique_candidates ?? "some"} sentences that resemble SemEval-2020 propaganda techniques, and a language model running on the same machine confirmed ${derived.techniques.length}. These are flags for a person to read, not findings: mainstream reporting rarely uses these techniques, so most flags here are near misses.</p>`;
-    h += `<table><thead><tr><th>Technique</th><th class="num">Distinct sentences</th><th class="num">Articles carrying them</th></tr></thead><tbody>`;
-    rowsT.forEach(([name, s, n]) => { h += `<tr><td>${esc(name)}</td><td class="num">${s}</td><td class="num">${n}</td></tr>`; });
-    h += `</tbody></table>`;
+    h += report("Sentences Flagged for Review", `${derived.technique_candidates ?? "Some"} candidates, ${derived.techniques.length} confirmed by a second local model. Flags for a person to read, not findings.`,
+      foldTable(`<th>Technique</th><th class="num">Distinct sentences</th><th class="num">Articles carrying them</th>`,
+        rowsT.map(([name, s, n]) => `<tr><td>${esc(name)}</td><td class="num">${s}</td><td class="num">${n}</td></tr>`)));
   }
   if (derived?.worldwide_factchecks?.length) {
     const strong = derived.worldwide_factchecks.filter((m) => (m.meaning || 0) >= 0.8);
-    h += `<h3 class="headline small">Fact-Checked Around the World</h3><p class="deck">${strong.length ? `${cap(word(strong.length))} published fact-check${strong.length === 1 ? "" : "s"} from a library of 12,000 (162 fact-checkers, 2025 onward) review this claim.` : "No published fact-check in the library reviews this exact claim."} Found by meaning and words together, in any language.</p>`;
-    h += `<table><thead><tr><th>Verdict</th><th>Fact-checker</th><th>Date</th><th>Claim reviewed</th></tr></thead><tbody>`;
-    derived.worldwide_factchecks.forEach((m) => { h += `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`; });
-    h += `</tbody></table>`;
+    const hist = derived?.outlet_history?.length ? `<p class="legend">Fact-checkers have flagged claims before on: ${derived.outlet_history.slice(0, 6).map((o) => `${esc(o.outlet)} (${o.claims})`).join(", ")}.</p>` : "";
+    h += report("Fact-Checked Around the World", `${strong.length ? `${cap(word(strong.length))} of 12,000 published fact-checks review this claim` : "No published fact-check reviews this exact claim"}, matched in any language.`,
+      foldTable(`<th>Verdict</th><th>Fact-checker</th><th>Date</th><th>Claim reviewed</th>`,
+        derived.worldwide_factchecks.map((m) => `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`)) + hist);
   }
-  if (derived?.outlet_history?.length) {
-    h += `<p class="legend">Sites in this coverage, or linked from it, where fact-checkers have found claims before: ${derived.outlet_history.slice(0, 6).map((o) => `${esc(o.outlet)} (${o.claims})`).join(", ")}.</p>`;
-  }
-  h += `<h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
+  h += `<section class="report"><h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
   gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`; });
+  h += `</section>`;
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
 }
 
