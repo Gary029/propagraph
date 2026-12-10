@@ -1,4 +1,5 @@
 """The Cypher behind every Propagraph answer. Shared by the CLI, the MCP server and the web view."""
+from . import semantic
 from .embed import DIM, embed
 
 CYPHER = {
@@ -25,6 +26,15 @@ RETURN p.id AS post_id, p.title AS title, round(score, 3) AS score, s.name AS so
        n.id AS narrative_id, n.summary AS narrative
 ORDER BY score DESC
 """.strip(),
+    "match_semantic": f"""
+MATCH (p:Post)
+SEARCH p IN (VECTOR INDEX post_semantic FOR vector($embedding, {semantic.SEM_DIM}, FLOAT32) LIMIT $k) SCORE AS score
+MATCH (s:Source)-[:PUBLISHED]->(p)
+OPTIONAL MATCH (p)-[:EXPRESSES]->(n:Narrative)
+RETURN p.id AS post_id, p.title AS title, round(score, 3) AS score, s.name AS source, s.type AS source_type,
+       n.id AS narrative_id, n.summary AS narrative
+ORDER BY score DESC
+""".strip(),
     "gaps": """
 MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(:Post)<-[:SHARED]-(a:Account)-[:MEMBER_OF]->(c:Community)
 WITH n, c, count(DISTINCT a) AS exposed
@@ -33,7 +43,30 @@ WITH c, exposed, count(DISTINCT r) AS reached
 RETURN c.name AS community, c.region AS region, exposed, reached, reached > 0 AS fact_check_arrived
 ORDER BY fact_check_arrived, exposed DESC
 """.strip(),
-    "rings": """
+    "clusters": """
+MATCH (c:Cluster)<-[:IN_CLUSTER]-(a:Account)
+OPTIONAL MATCH (a)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
+OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)
+RETURN c.id AS cluster, c.coordinated AS coordinated, c.size AS size, c.density AS density,
+       c.median_minutes AS median_minutes, toString(c.created_first) AS created_first,
+       toString(c.created_last) AS created_last, c.created_span_days AS created_span_days,
+       count(DISTINCT n) AS narratives, count(DISTINCT p) AS posts_boosted, collect(DISTINCT m.name) AS communities
+ORDER BY coordinated DESC, size DESC
+""".strip(),
+    "cluster_members": """
+MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster {id: $cluster_id})
+OPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)
+RETURN a.handle AS account, toString(date(a.created)) AS created, m.name AS community
+ORDER BY created
+""".strip(),
+    "influence": """
+MATCH (s:Source)-[:PUBLISHED]->(p:Post)
+WHERE s.influence IS NOT NULL
+RETURN s.name AS source, s.type AS source_type, round(s.influence, 4) AS influence,
+       count(p) AS posts, max(p.pagerank) AS top_post_rank
+ORDER BY influence DESC LIMIT 10
+""".strip(),
+    "rings_rule": """
 MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)
 WHERE r.minutes_after <= 10
 WITH a, count(DISTINCT n) AS narratives, count(DISTINCT p) AS fast_boosts
@@ -71,7 +104,7 @@ RETURN c.id AS community, c.name AS name, p.id AS post, count(*) AS shares
 """.strip(),
     "network_ring": """
 MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative {id: $narrative_id})
-WHERE r.minutes_after <= 10 AND NOT (a)-[:MEMBER_OF]->(:Community)
+WHERE r.minutes_after <= 10 AND (a)-[:IN_CLUSTER]->(:Cluster {coordinated: true})
 RETURN a.id AS account, a.handle AS handle, p.id AS post
 """.strip(),
     "stats": """
@@ -93,8 +126,21 @@ def trace(db, post_id: str) -> dict:
     return {"post_id": post_id, "found": True, "hops": latest["hop"], "origin": origin, "chain": rows}
 
 
-def match(db, text: str, k: int = 5, threshold: float = 0.45) -> dict:
-    rows = db.execute(CYPHER["match"], {"embedding": embed(text), "k": k}).data()
+# Relate reports cosine similarity on a 0-1 scale, (1 + cos) / 2, so 0.5 means unrelated.
+# Calibrated on the demo data (see tests/test_match.py).
+THRESHOLD = {"hash": 0.62, "ai": 0.82}
+RELATED = {"hash": 0.62, "ai": 0.72}
+
+
+def match(db, text: str, k: int = 5, mode: str = "auto") -> dict:
+    """mode: "ai" (multilingual model), "hash" (built-in word hashing) or "auto" (ai if installed)."""
+    if mode == "auto":
+        mode = "ai" if semantic.available() else "hash"
+    if mode == "ai":
+        rows = db.execute(CYPHER["match_semantic"], {"embedding": semantic.embed_one(text), "k": k}).data()
+    else:
+        rows = db.execute(CYPHER["match"], {"embedding": embed(text), "k": k}).data()
+    threshold = THRESHOLD[mode]
     votes = {}
     for r in rows:
         if r["narrative_id"] and r["score"] >= threshold:
@@ -106,7 +152,11 @@ def match(db, text: str, k: int = 5, threshold: float = 0.45) -> dict:
         summary = next(r["narrative"] for r in rows if r["narrative_id"] == nid)
         verdict = {"narrative_id": nid, "narrative": summary, "best_score": max(scores),
                    "supporting_posts": len(scores)}
-    return {"text": text, "matches": rows, "verdict": verdict}
+    related = None
+    if not verdict and rows and rows[0]["narrative_id"] and rows[0]["score"] >= RELATED[mode]:
+        related = {"narrative_id": rows[0]["narrative_id"], "narrative": rows[0]["narrative"],
+                   "score": rows[0]["score"]}
+    return {"text": text, "mode": mode, "matches": rows, "verdict": verdict, "related_topic": related}
 
 
 def gaps(db, narrative_id: str) -> dict:
@@ -118,10 +168,17 @@ def gaps(db, narrative_id: str) -> dict:
 
 
 def rings(db) -> dict:
-    rows = db.execute(CYPHER["rings"]).data()
-    return {"accounts": rows, "count": len(rows),
-            "created_range": [min((r["created"] for r in rows), default=None),
-                              max((r["created"] for r in rows), default=None)]}
+    """Coordination clusters found by network analysis (see analysis.py), with their members."""
+    clusters = db.execute(CYPHER["clusters"]).data()
+    for c in clusters:
+        c["members"] = db.execute(CYPHER["cluster_members"], {"cluster_id": c["cluster"]}).data()
+    rule = db.execute(CYPHER["rings_rule"]).data()
+    flagged = sum(c["size"] for c in clusters if c["coordinated"])
+    return {"clusters": clusters, "coordinated_accounts": flagged, "fixed_rule_would_flag": len(rule)}
+
+
+def influence(db) -> list:
+    return db.execute(CYPHER["influence"]).data()
 
 
 def narratives(db) -> list:

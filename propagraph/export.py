@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 
 from .queries import CYPHER
-from .store import DEFAULT_STORE, NODE_LOADS, REL_LOADS, SCHEMA, connect
+from .store import DEFAULT_STORE, NODE_LOADS, REL_LOADS, SCHEMA, SEMANTIC_LOAD, connect
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 
@@ -39,6 +39,30 @@ REL_READS = {
 }
 
 
+# Results of the analysis step (analysis.py) and the AI vectors, read back out of the store so the
+# browser graph holds exactly what propagraph.rl holds.
+EXTRA_READS = {
+    "clusters": "MATCH (c:Cluster) RETURN c.id AS id, c.size AS size, c.density AS density, c.co_boosts AS co_boosts, "
+                "c.median_minutes AS median_minutes, toString(c.created_first) AS created_first, "
+                "toString(c.created_last) AS created_last, c.created_span_days AS created_span_days, "
+                "c.coordinated AS coordinated ORDER BY id",
+    "in_cluster": "MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster) RETURN [a.id, c.id] AS r",
+    "pagerank": "MATCH (p:Post) WHERE p.pagerank IS NOT NULL RETURN [p.id, p.pagerank] AS r",
+    "influence": "MATCH (s:Source) WHERE s.influence IS NOT NULL RETURN [s.id, s.influence] AS r",
+    "semantic": "MATCH (p:Post) WHERE p.semantic IS NOT NULL RETURN p.id AS id, p.semantic AS semantic ORDER BY id",
+}
+EXTRA_LOADS = {
+    "clusters": "UNWIND $rows AS c CREATE (:Cluster {id: c.id, size: c.size, density: c.density, co_boosts: c.co_boosts, "
+                "median_minutes: c.median_minutes, created_first: date(c.created_first), "
+                "created_last: date(c.created_last), created_span_days: c.created_span_days, coordinated: c.coordinated})",
+    "in_cluster": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (c:Cluster {id: r[1]}) "
+                  "SET a.cluster = r[1] CREATE (a)-[:IN_CLUSTER]->(c)",
+    "pagerank": "UNWIND $rows AS r MATCH (p:Post {id: r[0]}) SET p.pagerank = r[1]",
+    "influence": "UNWIND $rows AS r MATCH (s:Source {id: r[0]}) SET s.influence = r[1]",
+    "semantic": SEMANTIC_LOAD,
+}
+
+
 def export_web(store=DEFAULT_STORE) -> str:
     db = connect(store, read_only=True)
     try:
@@ -50,13 +74,21 @@ def export_web(store=DEFAULT_STORE) -> str:
                     r["embedding"] = [round(float(x), 5) for x in r["embedding"].values]
             nodes[key] = rows
         rels = {key: [r["r"] for r in db.execute(stmt).data()] for key, stmt in REL_READS.items()}
+        extra = {}
+        for key, stmt in EXTRA_READS.items():
+            rows = db.execute(stmt).data()
+            if key == "semantic":
+                rows = [{"id": r["id"], "semantic": [round(float(x), 4) for x in r["semantic"].values]} for r in rows]
+            elif "r" in (rows[0] if rows else {}):
+                rows = [r["r"] for r in rows]
+            extra[key] = rows
     finally:
         db.close()
     WEB.mkdir(exist_ok=True)
-    (WEB / "graph.json").write_text(json.dumps({"nodes": nodes, "rels": rels}, separators=(",", ":")),
+    (WEB / "graph.json").write_text(json.dumps({"nodes": nodes, "rels": rels, "extra": extra}, separators=(",", ":")),
                                     encoding="utf-8")
     from .live import FACTCHECK_DOMAINS, LIVE_CYPHER, LIVE_LOADS, LIVE_SCHEMA
-    loads = {"schema": SCHEMA, "nodes": NODE_LOADS, "rels": REL_LOADS}
+    loads = {"schema": SCHEMA, "nodes": NODE_LOADS, "rels": REL_LOADS, "extra": EXTRA_LOADS}
     live = {"schema": LIVE_SCHEMA, "loads": LIVE_LOADS, "cypher": LIVE_CYPHER,
             "factcheck_domains": sorted(FACTCHECK_DOMAINS)}
     (WEB / "queries.json").write_text(json.dumps({"loads": loads, "cypher": CYPHER, "live": live}, indent=2),

@@ -131,6 +131,8 @@ td { border-bottom: 1px dotted var(--faint); padding: 8px 10px 8px 0; vertical-a
 .net-caption { min-height: 48px; font: italic 15px/1.5 var(--body); border-left: 3px solid var(--rule); padding: 4px 0 4px 12px; margin: 0 0 16px; }
 .scene-tooltip { font: 13px/1.4 var(--label) !important; background: var(--ink) !important; color: var(--paper) !important; padding: 6px 8px !important; border-radius: 0 !important; }
 
+.check-line { display: flex; gap: 8px; align-items: center; margin: 12px 0 0; font: 14px/1.4 var(--label); }
+
 /* Live desk */
 select.narrow { flex: 0 1 160px; }
 .box.warn { margin: 0 4px 16px; }

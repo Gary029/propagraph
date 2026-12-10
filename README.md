@@ -5,11 +5,15 @@
 Propagraph traces how a propaganda narrative travels from an anonymous blog, through fringe sites,
 influencers and coordinated accounts, into the mainstream news, and finds the communities that
 never received the fact-check. It runs on [Relate](https://relatedb.ai), an embedded graph database,
-from the command line, from an AI agent over MCP, and in the browser as WebAssembly.
+from the command line, from AI agents over MCP, and in the browser as WebAssembly. A live mode
+checks real news coverage of any claim and reads what that coverage actually cites.
 
 ![Front page: a national headline traced 5 hops back to an anonymous blog](docs/trace.jpg)
 
-> All data in this repo is **fictional**: the country Veridia, its outlets, influencers, accounts and claims are invented.
+> The demo graph is **fictional**: the country Veridia, its outlets, influencers, accounts and claims are
+> invented, so the planted chain is always there to find. Live mode uses real, public news coverage.
+
+[![tests](https://github.com/Gary029/propagraph/actions/workflows/tests.yml/badge.svg)](https://github.com/Gary029/propagraph/actions/workflows/tests.yml)
 
 ## Use case
 
@@ -37,43 +41,57 @@ need to answer "where did this claim come from?" with evidence.
 
 | Question | Graph path |
 | --- | --- |
-| Where did this headline come from? | `(:Post)-[:CITES]->+(origin:Post)` back to a post that cites nothing |
-| Is this new text a known narrative, reworded? | vector search on `Post.embedding`, then `(:Post)-[:EXPRESSES]->(:Narrative)` |
+| Where did this headline come from? | `(:Post)-[:CITES]->*(origin:Post)` back to a post that cites nothing |
+| Is this text a known narrative, reworded or translated? | vector search on `Post.semantic`, then `(:Post)-[:EXPRESSES]->(:Narrative)` |
 | Which communities never saw the fact-check? | `(:Community)<-[:MEMBER_OF]-(:Account)-[:SHARED]->(:Post)-[:EXPRESSES]->(n)` with no path to `(:FactCheck)-[:DEBUNKS]->(n)` |
-| What framing was added along the way? | `(:Post)-[:USES_TECHNIQUE]->(:Technique)` at each hop ([SemEval-2020](https://aclanthology.org/2020.semeval-1.186/) technique labels) |
-| Who amplifies everything, instantly? | `(:Account)-[:AMPLIFIED {minutes_after}]->(:Post)` across 2+ narratives |
+| What framing was added along the way? | `(:Post)-[:USES_TECHNIQUE]->(:Technique)` at each hop ([SemEval-2020](https://aclanthology.org/2020.semeval-1.186/) labels) |
+| Which accounts act as one? | Louvain clusters of accounts that `AMPLIFIED` the same posts within minutes, written back as `(:Account)-[:IN_CLUSTER]->(:Cluster)` |
+| Which outlets do the chains depend on? | PageRank over `CITES`, written back as `Source.influence` |
+| In real coverage, is this one story or many? | articles whose `LINKS_TO` sets are identical (a shared citation fingerprint) |
 
-None of these questions can be answered from a single post or a flat table. They are path questions.
+None of these questions can be answered from a single post or a flat table. They are path and
+structure questions.
 
 ## How it uses Relate
 
-- **Mode:** single file, [`propagraph.rl`](propagraph.rl)
-- **Why this mode:** the graph *is* the evidence. One portable file can be committed to this repo,
-  handed to a fact-checking team, opened offline, and inspected by judges without running anything.
-  The store is opened read-only by the CLI and the MCP server, so investigation never alters it.
-- **What the graph models:** 562 nodes and 3,284 relationships.
+Propagraph uses two of Relate's storage modes, each for a reason:
+
+| Store | Mode | Why this mode |
+| --- | --- | --- |
+| [`propagraph.rl`](propagraph.rl) | **single file** | The graph *is* the evidence. One portable file is committed here, handed to a fact-checking team, opened offline, and inspected by judges without running anything. The CLI and MCP tools open it read-only, so investigation never alters it. |
+| [`live/<claim>.rl`](live/) | **single file** | Each live check becomes its own evidence file that can be shared or replayed. |
+| [`desk/`](desk/) | **directory** | The investigation desk has one writer and several readers working at the same time. A directory store lets read-only connections open while the writer holds it; a single `.rl` bundle admits one process at a time. |
+
+**What the demo graph models:** 564 nodes and 3,601 relationships.
 
 | Node | Count | Relationship | Count |
 | --- | ---: | --- | ---: |
 | `Source` (anonymous, fringe, influencer, mainstream, fact-check) | 40 | `PUBLISHED` | 203 |
-| `Post` (title, text, date, 256-d embedding) | 200 | `CITES` | 114 |
+| `Post` (title, text, date, two embeddings, PageRank) | 200 | `CITES` | 114 |
 | `Narrative` | 3 | `EXPRESSES` | 117 |
-| `Technique` | 8 | `USES_TECHNIQUE` | 224 |
-| `Account` | 300 | `SHARED` | 552 |
-| `Community` | 8 | `AMPLIFIED` | 1,796 |
+| `Technique` | 8 | `USES_TECHNIQUE` | 226 |
+| `Account` | 300 | `SHARED` | 505 |
+| `Community` | 8 | `AMPLIFIED {minutes_after}` | 2,123 |
 | `FactCheck` | 3 | `MEMBER_OF` / `DEBUNKS` | 275 / 3 |
+| `Cluster` (from network analysis) | 2 | `IN_CLUSTER` | 35 |
 
 **Relate features used**
 
-- Cypher quantified path patterns (`-[:CITES]->*`) for origin tracing.
-- A cosine `VECTOR INDEX` on `Post.embedding` with the `SEARCH` clause, followed by graph hops in the same query.
-- The Python package (`relate-db`) for the generator, CLI and MCP server.
-- `@relate/relate-wasm` in the browser: the web view loads the graph exported from `propagraph.rl`
-  into an in-memory Relate database and runs **the same Cypher** as the CLI, locally.
+- **Quantified path patterns** (`-[:CITES]->*`) for origin tracing, and an `OPTIONAL MATCH` path count that finds
+  communities with no path to the fact-check.
+- **Two cosine vector indexes**: `post_semantic` (384-d multilingual model) and `post_embedding` (256-d built-in hashing),
+  each queried with `SEARCH ... SCORE` and followed by graph hops in the same statement.
+- **Transactions**: the store build, every live check and every desk report commit in one transaction;
+  the desk rolls back a whole report when its evidence does not check out.
+- **One writer, many readers**: the desk's analysts read their own snapshots in parallel while one editor writes.
+- **Write-back of analysis**: NetworkX results become `Cluster` nodes, `IN_CLUSTER` relationships and
+  `pagerank` / `influence` properties, so every later query reads them as graph data.
+- **Three runtimes, one set of Cypher**: the Python package (`relate-db`) for the CLI, MCP server and desk, and
+  `@relate/relate-wasm` in the browser, which loads the exported graph and runs **the same queries**.
 
 ## Setup and run
 
-Prerequisites: Python 3.10+ (tested on 3.13, Windows 11).
+Prerequisites: Python 3.10+ (CI runs 3.12 on Ubuntu and Windows).
 
 ```bash
 git clone https://github.com/Gary029/propagraph.git
@@ -100,72 +118,143 @@ post-001 traces back 5 hops to TruthDrop (anonymous blog) (anonymous), first pub
   hop 0  [anonymous] TruthDrop (anonymous blog)     2026-11-02 19:58   ORIGIN
 ```
 
-**More commands**
+**Everything else**
 
 ```bash
-python -m propagraph narratives                      # the 3 narratives and their fact-checks
-python -m propagraph headlines                       # mainstream posts to trace
-python -m propagraph match "Foreign governments secretly designed the fluoride rules to make our kids weaker"
 python -m propagraph gaps fluoride-plot              # 3 of 8 communities never saw the fact-check
-python -m propagraph rings                           # 25 accounts created in one week boost everything
+python -m propagraph rings                           # coordination clusters from network analysis
+python -m propagraph influence                       # outlets the chains depend on (PageRank)
+python -m propagraph match "Foreign governments secretly designed the fluoride rules to make our kids weaker"
+python -m propagraph desk                            # five analyst agents investigate at once
+python -m propagraph findings                        # what the desk filed
+python -m propagraph live "vaccine autism" --lang english --saved   # replay the saved real-news check
+python -m propagraph narratives | headlines | stats
 python -m propagraph cypher "MATCH (s:Source)-[:PUBLISHED]->(p:Post) RETURN s.type, count(p)"
 python -m propagraph trace post-001 --json           # any command, as JSON
 python -m propagraph build                           # regenerate the store from the seeded generator
 ```
 
-**Browser view (Relate running as WebAssembly in the page)**
+## Multilingual AI matching (optional)
+
+Propagraph ships two matchers for "is this text a known narrative?":
+
+| Matcher | Install | Reads | Strength | Weakness |
+| --- | --- | --- | --- | --- |
+| Built-in word hashing | nothing | the same words | instant, offline, identical in Python and the browser | misses rewordings in other words or languages; cannot tell a true statement from the claim if they share words |
+| Multilingual AI model ([paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2)) | `pip install -r requirements-ai.txt` (about 240 MB on first use) | meaning, in 50+ languages | Indonesian matches English; separates "same topic" from "same claim" | a model download |
+
+The AI vectors for every post are already inside `propagraph.rl` (cached in `data/semantic_vectors.json`), so the
+store needs no model; the model is only needed to embed new text. `match` uses AI when it is installed
+(`--mode ai|hash` to choose). Measured on the demo data (Relate's cosine scale, 0.5 = unrelated, 1.0 = identical):
+
+| Text | Hashing | AI |
+| --- | --- | --- |
+| English rewording of the fluoride claim | 0.67, match | 0.91, match |
+| Same claim in Indonesian | no match | 0.90, match |
+| Indonesian grain rumour | 0.61, wrong narrative | 0.85, correct narrative |
+| A true statement about the fluoride law | 0.68, wrongly "known" | 0.79, "same topic, different claim" |
+| Off-topic economics news | no match | no match |
+
+The browser's Claim Check runs the same model through [transformers.js](https://github.com/huggingface/transformers.js)
+when you tick "Use the multilingual AI model".
+
+## Network analysis
+
+Relate has no built-in graph algorithms, so [`analysis.py`](propagraph/analysis.py) reads subgraphs out with
+Cypher, runs NetworkX, and writes the results back into the store:
+
+- **Coordination clusters.** Accounts are linked when they boosted the same post within 10 minutes of each other.
+  Louvain community detection groups them, and each cluster is scored on density, speed and how far apart its
+  accounts were opened. The demo hides two fast groups: a 25-account ring and 10 real football fans who react quickly.
+
+  | | Fixed rule ("fast on 2+ narratives") | Network analysis |
+  | --- | --- | --- |
+  | Accounts flagged | 35 | 25 |
+  | Ring accounts caught | 25 / 25 | 25 / 25 |
+  | Innocent fans flagged | 10 | 0 (found as a cluster, scored organic: opened 9 years apart) |
+
+- **Influence.** PageRank over `CITES`, summed per source, shows the outlets the chains depend on: three fringe
+  sites rank highest.
+
+## Investigation desk: several agents, one graph
 
 ```bash
-python -m propagraph web                             # opens http://127.0.0.1:8077
+python -m propagraph desk
 ```
 
-The web view is laid out as a newspaper, The Propagraph, with six sections:
+Five analyst agents (two tracers, a gap checker, a ring hunter and a careless intern) each open their own read-only
+snapshot of `desk/` and investigate in parallel threads. An editor holds the single writer and commits each
+analyst's report as **one transaction**, after checking that every piece of evidence exists:
 
-| Section | What it shows |
-| --- | --- |
-| Front Page | The trace of a headline back to its origin, hop by hop |
-| The Network | A 3D plate of every post, citation and community for one narrative, with the laundering path drawn as a red thread |
-| Claim Check | Paste any text; vector search says whether it is a known narrative |
-| Corrections | Which communities never saw the fact-check |
-| The Amplifiers | The accounts that boost every narrative within minutes |
-| Archive Room | A live Cypher console over the whole graph |
-| Live Desk | Real coverage of any claim from GDELT, loaded into a second Relate graph in the page |
+```
+  Careless intern    2 findings  ROLLED BACK  (evidence not in the graph: post-999)
+  Gap checker        7 findings  committed relate:11
+  Tracer B          13 findings  committed relate:12
+  Tracer A          13 findings  committed relate:13
+  Ring hunter        1 findings  committed relate:14
+```
 
-Every section shows the Cypher that produced it. The 3D plate uses [3d-force-graph](https://github.com/vasturiano/3d-force-graph) (MIT), vendored in `web/vendor/`.
+The intern's report is rejected whole, so its one valid finding does not land either. Findings are `MERGE`d on a
+key, so the two tracers' six overlapping findings become six findings with `confirmations: 2`, not duplicates.
+AI agents can file findings too, through the MCP `file_finding` tool: when several agent processes write at
+once, Relate's single-writer lock makes them take turns (each retries until the writer is free), and no update
+is lost (`tests/test_desk.py` runs four at once).
 
-![The Network: the narrative in 3D, with the laundering path as a red thread](docs/network.jpg)
-
-![Corrections: 3 of 8 communities never saw the fact-check](docs/gaps.jpg)
-
-**Live mode: real news coverage from GDELT**
-
-The Veridia demo is fictional on purpose. Live mode checks a claim against real coverage from
-[GDELT](https://www.gdeltproject.org/), a free global news index, and loads it into its own Relate store:
+## Live mode: real news coverage
 
 ```bash
 python -m propagraph live "vaccine autism" --lang english
 ```
 
-It reports when GDELT first saw the claim and in which outlets, **near-duplicate headlines** (copied or syndicated wording), and the countries where the
-claim ran but no fact-check was found. The same pipeline runs in the browser's **Live Desk** section.
+1. Ask [GDELT](https://www.gdeltproject.org/), a free global news index, for articles that mention the claim.
+2. **Read each article page** (up to 250). An article is kept if its paragraph text is about the claim; the
+   headline decides only when a page cannot be read. Only links and this yes/no are saved, never article text.
+3. Load the kept articles into `live/<claim>.rl` with the links found **inside their paragraphs**:
+   `CITES {observed: true}` when an article links to another article in the set, `LINKS_TO` when it links to
+   another outlet.
+4. Report: first sightings, the outlets the coverage cites, **citation fingerprints** (many articles citing
+   exactly the same sources are one story republished), near-duplicate headlines, and the countries where
+   no fact-check was found.
 
-Be clear about what it can and cannot show:
+The committed sample (`live/vaccine-autism-english.rl`, 4 weeks of English coverage) shows why this matters:
+GDELT returned 89 articles, 75 were about the claim, and **47 of them were one syndicated story**, a Gallup
+poll piece that 47 local station sites republished with identical citations. Read as headlines, that looks like
+47 independent reports.
 
-- GDELT returns headlines, outlets, countries and the time it first saw each article. It does not return article text
-  or links between articles, so live mode cannot see real citations.
-- `LIKELY_ECHOES` links are inferred by one Cypher query: each headline points to the most similar earlier headline in
-  the same language within 72 hours, if the wording is at least 0.6 similar. That catches syndicated or copied
-  headlines; it is not proof that any outlet copied another.
-- Fact-checks are recognised by domain (PolitiFact, Snopes, AFP Fact Check, TurnBackHoax, Cek Fakta and others) or by
-  words such as "fact check" and "hoaks" in the headline or URL.
-- GDELT throttles requests heavily, so a check can take a minute. Each run is saved to `live/<claim>.rl` and
-  `live/<claim>.json`; the browser's "Open the saved edition" button replays the latest one without the network.
+What live mode cannot do: GDELT throttles requests heavily (a check can take minutes), sites that block readers
+fall back to their headline, and `LIKELY_ECHOES` (near-duplicate headlines, wording 0.8+ on the 0-1 scale within
+72 hours) is an inference, labelled as one everywhere. In the browser's Live Desk, a new check can only read
+headlines (browsers may not fetch other sites' pages); "Open the saved edition" replays a full CLI check.
 
-**AI agents over MCP**
+## Browser view
 
-The repo ships an MCP server with eight tools: `list_narratives`, `list_headlines`,
-`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings` and `run_cypher` read the demo store
-read-only, and `live_check` runs a live GDELT check.
+```bash
+python -m propagraph web                             # opens http://127.0.0.1:8077
+```
+
+The web view is a newspaper, *The Propagraph*, with Relate running inside the page as WebAssembly:
+
+| Section | What it shows |
+| --- | --- |
+| Front Page | The trace of a headline back to its origin, written up as a story |
+| The Network | A 3D plate of every post, citation and community for one narrative, the laundering path as a red thread, and the PageRank hubs |
+| Claim Check | Paste any text: word hashing, or the multilingual AI model in the browser |
+| Corrections | Which communities never saw the fact-check |
+| The Amplifiers | Coordination clusters from network analysis, coordinated vs organic |
+| Archive Room | A live Cypher console over the whole graph |
+| Live Desk | Real coverage from GDELT in a second in-page Relate graph; replays the saved CLI check with its citations |
+
+Every section prints the Cypher that produced it.
+
+![The Network: the narrative in 3D, with the laundering path as a red thread](docs/network.jpg)
+
+![Corrections: 3 of 8 communities never saw the fact-check](docs/gaps.jpg)
+
+## AI agents over MCP
+
+The MCP server has ten tools. Seven read the demo store read-only (`list_narratives`, `list_headlines`,
+`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings`, `run_cypher`), `live_check` runs a live check,
+and `file_finding` / `list_findings` let several agents work the investigation desk together.
 [`.mcp.json`](.mcp.json) registers it for Claude Code when you open the repo with the venv active:
 
 ```bash
@@ -174,38 +263,48 @@ claude   # then ask: "Where did the fluoride headline come from, and who never s
 
 Any other MCP client can run `python -m propagraph.mcp_server` over stdio.
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+30 tests cover the planted chain, debunk gaps, both matchers (AI tests skip without the model), the cluster and
+PageRank results, live mode on offline fixtures (on-topic filter, paragraph-only links, citations, echoes),
+the desk's rollback and concurrent writers, the MCP tool list, and that `web/embed.js` produces exactly the
+same vectors as Python. [GitHub Actions](.github/workflows/tests.yml) runs them on Ubuntu and Windows, plus
+the AI tests with the model cached.
+
 ## Where the data lives
 
 | Path | What it is |
 | --- | --- |
-| [`propagraph.rl`](propagraph.rl) | **The persistent Relate store** (single file). Everything reads from here. |
+| [`propagraph.rl`](propagraph.rl) | **The persistent demo store** (single file). Everything reads from here. |
+| [`desk/`](desk/) | The investigation desk store (directory mode) with the desk's committed findings |
+| [`live/`](live/) | Saved live checks: one `.rl` store per claim, plus the GDELT response, saved links and on-topic decisions |
+| [`data/semantic_vectors.json`](data/semantic_vectors.json) | Cached AI vectors for the demo posts, so builds need no model |
 | [`propagraph/generate.py`](propagraph/generate.py) | Seeded generator for the fictional Veridia dataset (seed 42, fully reproducible) |
-| [`propagraph/store.py`](propagraph/store.py) | Schema, vector index and loader that writes `propagraph.rl` |
+| [`propagraph/store.py`](propagraph/store.py) | Schema, both vector indexes and the loader |
 | [`propagraph/queries.py`](propagraph/queries.py) | Every Cypher query, shared by the CLI, MCP server and web view |
-| [`propagraph/live.py`](propagraph/live.py) | Live mode: GDELT fetch, the live schema and the `LIKELY_ECHOES` inference query |
-| [`live/`](live/) | Saved live checks: one `.rl` Relate store and the raw GDELT response per claim |
-| [`web/graph.json`](web/graph.json) | Export of `propagraph.rl` for the browser (`python -m propagraph export-web`) |
-| [`web/vendor/relate/`](web/vendor/relate/) | Unmodified `@relate/relate-wasm` 1.6.0 (Apache-2.0), vendored for offline use |
-| [`web/vendor/3d-force-graph/`](web/vendor/3d-force-graph/) | Unmodified `3d-force-graph` 1.80.3 (MIT) for the 3D plate |
-
-## How matching works
-
-Text is embedded with a small deterministic hashing embedder ([`embed.py`](propagraph/embed.py), mirrored
-in [`web/app.js`](web/app.js)): word and bigram features hashed into 256 dimensions. It needs no model
-download, so the demo runs offline in seconds and the browser produces the same vectors as Python.
-For real-world use, swap in a sentence-embedding model; the vector index and queries stay the same.
+| [`propagraph/analysis.py`](propagraph/analysis.py) | Louvain clusters and PageRank, written back into the graph |
+| [`propagraph/desk.py`](propagraph/desk.py) | The multi-agent investigation desk |
+| [`propagraph/live.py`](propagraph/live.py) | Live mode: GDELT, page reading, citations, fingerprints |
+| [`web/`](web/) | The newspaper view; `graph.json` is exported from `propagraph.rl` |
 
 ## Responsible use
 
-- **Fictional data only.** No real outlet, person, account or country is named in the dataset.
-- **Patterns, not verdicts.** Propagraph shows citation chains, similarity scores and timing. It never
+- **The demo is fictional.** No real outlet, person, account or country is named in the Veridia data.
+- **Patterns, not verdicts.** Propagraph shows citation chains, similarity scores, timing and clusters. It never
   labels a person as a propagandist; every result lists the edges behind it so a human can check them.
-- **Read-only for agents.** The MCP server opens the store read-only.
+- **Live mode names real outlets.** It reports what was published and what it links to; inferred links are
+  labelled as inferred, and a syndicated story is shown as syndication, not wrongdoing.
+- **Read-only by default.** The demo store is opened read-only by every tool; only the desk accepts writes.
 - Real-world use needs human review, a correction process and care with personal data.
 
 ## Project files
 
 - [DESIGN.md](DESIGN.md): the design system for the web view (a broadsheet newspaper).
-- [LICENSE](LICENSE): MIT. The vendored Relate WASM build is Apache-2.0.
+- [LICENSE](LICENSE): MIT. Vendored: Relate WASM (Apache-2.0), 3d-force-graph (MIT).
 
 Built for the [Relate by Neo4j Hackathon](https://relate.devpost.com/) ("Context, connected").

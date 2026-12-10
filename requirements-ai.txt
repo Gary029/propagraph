@@ -1,0 +1,3 @@
+# Optional: multilingual AI matching (about 240 MB model download on first use)
+-r requirements.txt
+fastembed>=0.5

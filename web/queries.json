@@ -5,7 +5,8 @@
       "CREATE INDEX source_id IF NOT EXISTS FOR (s:Source) ON (s.id)",
       "CREATE INDEX account_id IF NOT EXISTS FOR (a:Account) ON (a.id)",
       "CREATE INDEX narrative_id IF NOT EXISTS FOR (n:Narrative) ON (n.id)",
-      "CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 256, `vector.similarity_function`: 'cosine'}}"
+      "CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 256, `vector.similarity_function`: 'cosine'}}",
+      "CREATE VECTOR INDEX post_semantic IF NOT EXISTS FOR (p:Post) ON (p.semantic) OPTIONS {indexConfig: {`vector.dimensions`: 384, `vector.similarity_function`: 'cosine'}}"
     ],
     "nodes": {
       "sources": "UNWIND $rows AS r CREATE (:Source {id: r.id, name: r.name, type: r.type, followers: r.followers})",
@@ -27,19 +28,30 @@
       "shared_fc": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (f:FactCheck {id: r[1]}) MERGE (a)-[:SHARED]->(f)",
       "amplified": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (p:Post {id: r[1]}) CREATE (a)-[:AMPLIFIED {minutes_after: r[2]}]->(p)",
       "debunks": "UNWIND $rows AS r MATCH (f:FactCheck {id: r[0]}), (n:Narrative {id: r[1]}) CREATE (f)-[:DEBUNKS]->(n)"
+    },
+    "extra": {
+      "clusters": "UNWIND $rows AS c CREATE (:Cluster {id: c.id, size: c.size, density: c.density, co_boosts: c.co_boosts, median_minutes: c.median_minutes, created_first: date(c.created_first), created_last: date(c.created_last), created_span_days: c.created_span_days, coordinated: c.coordinated})",
+      "in_cluster": "UNWIND $rows AS r MATCH (a:Account {id: r[0]}), (c:Cluster {id: r[1]}) SET a.cluster = r[1] CREATE (a)-[:IN_CLUSTER]->(c)",
+      "pagerank": "UNWIND $rows AS r MATCH (p:Post {id: r[0]}) SET p.pagerank = r[1]",
+      "influence": "UNWIND $rows AS r MATCH (s:Source {id: r[0]}) SET s.influence = r[1]",
+      "semantic": "UNWIND $rows AS r MATCH (p:Post {id: r.id}) SET p.semantic = vector(r.semantic, 384, FLOAT32)"
     }
   },
   "cypher": {
     "trace": "MATCH p = (start:Post {id: $post_id})-[:CITES]->*(root:Post)\nWHERE NOT (root)-[:CITES]->()\nWITH p ORDER BY length(p) DESC LIMIT 1\nUNWIND range(0, length(p)) AS i\nWITH p, i, nodes(p)[i] AS post\nMATCH (s:Source)-[:PUBLISHED]->(post)\nOPTIONAL MATCH (post)-[:USES_TECHNIQUE]->(t:Technique)\nWITH p, i, post, s, t ORDER BY t.name\nRETURN length(p) - i AS hop, post.id AS post_id, post.title AS title, post.text AS text,\n       toString(post.published) AS published, s.name AS source, s.type AS source_type,\n       s.followers AS followers, collect(t.name) AS techniques\nORDER BY hop",
     "match": "MATCH (p:Post)\nSEARCH p IN (VECTOR INDEX post_embedding FOR vector($embedding, 256, FLOAT32) LIMIT $k) SCORE AS score\nMATCH (s:Source)-[:PUBLISHED]->(p)\nOPTIONAL MATCH (p)-[:EXPRESSES]->(n:Narrative)\nRETURN p.id AS post_id, p.title AS title, round(score, 3) AS score, s.name AS source, s.type AS source_type,\n       n.id AS narrative_id, n.summary AS narrative\nORDER BY score DESC",
+    "match_semantic": "MATCH (p:Post)\nSEARCH p IN (VECTOR INDEX post_semantic FOR vector($embedding, 384, FLOAT32) LIMIT $k) SCORE AS score\nMATCH (s:Source)-[:PUBLISHED]->(p)\nOPTIONAL MATCH (p)-[:EXPRESSES]->(n:Narrative)\nRETURN p.id AS post_id, p.title AS title, round(score, 3) AS score, s.name AS source, s.type AS source_type,\n       n.id AS narrative_id, n.summary AS narrative\nORDER BY score DESC",
     "gaps": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(:Post)<-[:SHARED]-(a:Account)-[:MEMBER_OF]->(c:Community)\nWITH n, c, count(DISTINCT a) AS exposed\nOPTIONAL MATCH (c)<-[:MEMBER_OF]-(r:Account)-[:SHARED]->(:FactCheck)-[:DEBUNKS]->(n)\nWITH c, exposed, count(DISTINCT r) AS reached\nRETURN c.name AS community, c.region AS region, exposed, reached, reached > 0 AS fact_check_arrived\nORDER BY fact_check_arrived, exposed DESC",
-    "rings": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nWHERE r.minutes_after <= 10\nWITH a, count(DISTINCT n) AS narratives, count(DISTINCT p) AS fast_boosts\nWHERE narratives >= 2\nOPTIONAL MATCH (a)-[:MEMBER_OF]->(c:Community)\nRETURN a.handle AS account, toString(date(a.created)) AS created, narratives, fast_boosts,\n       count(c) AS communities\nORDER BY fast_boosts DESC, account",
+    "clusters": "MATCH (c:Cluster)<-[:IN_CLUSTER]-(a:Account)\nOPTIONAL MATCH (a)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nOPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)\nRETURN c.id AS cluster, c.coordinated AS coordinated, c.size AS size, c.density AS density,\n       c.median_minutes AS median_minutes, toString(c.created_first) AS created_first,\n       toString(c.created_last) AS created_last, c.created_span_days AS created_span_days,\n       count(DISTINCT n) AS narratives, count(DISTINCT p) AS posts_boosted, collect(DISTINCT m.name) AS communities\nORDER BY coordinated DESC, size DESC",
+    "cluster_members": "MATCH (a:Account)-[:IN_CLUSTER]->(c:Cluster {id: $cluster_id})\nOPTIONAL MATCH (a)-[:MEMBER_OF]->(m:Community)\nRETURN a.handle AS account, toString(date(a.created)) AS created, m.name AS community\nORDER BY created",
+    "influence": "MATCH (s:Source)-[:PUBLISHED]->(p:Post)\nWHERE s.influence IS NOT NULL\nRETURN s.name AS source, s.type AS source_type, round(s.influence, 4) AS influence,\n       count(p) AS posts, max(p.pagerank) AS top_post_rank\nORDER BY influence DESC LIMIT 10",
+    "rings_rule": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nWHERE r.minutes_after <= 10\nWITH a, count(DISTINCT n) AS narratives, count(DISTINCT p) AS fast_boosts\nWHERE narratives >= 2\nOPTIONAL MATCH (a)-[:MEMBER_OF]->(c:Community)\nRETURN a.handle AS account, toString(date(a.created)) AS created, narratives, fast_boosts,\n       count(c) AS communities\nORDER BY fast_boosts DESC, account",
     "narratives": "MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)\nWITH n, count(p) AS posts, min(p.published) AS first_seen, max(p.published) AS last_seen\nOPTIONAL MATCH (f:FactCheck)-[:DEBUNKS]->(n)\nRETURN n.id AS id, n.summary AS summary, posts, toString(first_seen) AS first_seen,\n       toString(last_seen) AS last_seen, collect(f.title) AS fact_checks\nORDER BY first_seen",
     "headlines": "MATCH (s:Source {type: 'mainstream'})-[:PUBLISHED]->(p:Post)-[:EXPRESSES]->(n:Narrative)\nRETURN p.id AS post_id, p.title AS title, s.name AS source, n.id AS narrative_id,\n       toString(p.published) AS published\nORDER BY published",
     "network_posts": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(s:Source)\nRETURN p.id AS id, p.title AS title, toString(p.published) AS published, s.name AS source, s.type AS source_type",
     "network_cites": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(a:Post)-[:CITES]->(b:Post)\nRETURN a.id AS source, b.id AS target",
     "network_communities": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:SHARED]-(:Account)-[:MEMBER_OF]->(c:Community)\nRETURN c.id AS community, c.name AS name, p.id AS post, count(*) AS shares",
-    "network_ring": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative {id: $narrative_id})\nWHERE r.minutes_after <= 10 AND NOT (a)-[:MEMBER_OF]->(:Community)\nRETURN a.id AS account, a.handle AS handle, p.id AS post",
+    "network_ring": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative {id: $narrative_id})\nWHERE r.minutes_after <= 10 AND (a)-[:IN_CLUSTER]->(:Cluster {coordinated: true})\nRETURN a.id AS account, a.handle AS handle, p.id AS post",
     "stats": "MATCH (n) WITH labels(n)[0] AS label, count(*) AS c RETURN label, c ORDER BY label"
   },
   "live": {
@@ -53,6 +65,9 @@
       "sources": "UNWIND $rows AS r MERGE (s:Source {id: r.domain}) ON CREATE SET s.name = r.domain, s.type = r.type, s.country = r.country MERGE (c:Country {name: r.country}) MERGE (s)-[:IN_COUNTRY]->(c)",
       "posts": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) CREATE (p:Post {id: r.id, title: r.title, url: r.url, published: datetime(r.published), language: r.language, embedding: vector(r.embedding, 256, FLOAT32)}) CREATE (s)-[:PUBLISHED]->(p) CREATE (p)-[:EXPRESSES]->(n)",
       "factchecks": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) CREATE (f:FactCheck {id: r.id, title: r.title, url: r.url, published: datetime(r.published), language: r.language}) CREATE (s)-[:PUBLISHED]->(f) CREATE (f)-[:DEBUNKS]->(n)",
+      "checked": "UNWIND $ids AS id MATCH (p:Post {id: id}) SET p.links_checked = true",
+      "cites": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) MATCH (b) WHERE (b:Post OR b:FactCheck) AND b.id = r.to CREATE (a)-[:CITES {observed: true}]->(b)",
+      "links_to": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) MERGE (s:Source {id: r.domain}) ON CREATE SET s.name = r.domain, s.type = r.type CREATE (a)-[:LINKS_TO {links: r.links}]->(s)",
       "echoes": "MATCH (p:Post), (q:Post)\nWHERE q.language = p.language AND q.published < p.published\n  AND q.published >= p.published - duration({hours: 72})\nWITH p, q, vector.similarity.cosine(p.embedding, q.embedding) AS sim\nWHERE sim >= $threshold\nWITH p, q, sim ORDER BY sim DESC\nWITH p, collect(q)[0] AS q, max(sim) AS sim\nCREATE (p)-[:LIKELY_ECHOES {similarity: round(sim, 3),\n        lag_hours: duration.inSeconds(q.published, p.published).seconds / 3600}]->(q)"
     },
     "cypher": {
@@ -60,6 +75,10 @@
       "live_first_seen": "MATCH (s:Source)-[:PUBLISHED]->(p:Post)\nOPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)\nRETURN p.id AS id, p.title AS title, p.url AS url, toString(p.published) AS published,\n       s.name AS outlet, c.name AS country, p.language AS language\nORDER BY p.published LIMIT 10",
       "live_chain": "MATCH (end:Post)\nWHERE NOT ()-[:LIKELY_ECHOES]->(end) OR end.id = $post_id\nWITH end ORDER BY CASE WHEN end.id = $post_id THEN 0 ELSE 1 END\nMATCH path = (end)-[:LIKELY_ECHOES]->*(root:Post)\nWHERE NOT (root)-[:LIKELY_ECHOES]->()\nWITH path ORDER BY CASE WHEN nodes(path)[0].id = $post_id THEN 0 ELSE 1 END, length(path) DESC LIMIT 1\nUNWIND range(0, length(path)) AS i\nWITH path, i, nodes(path)[i] AS p\nMATCH (s:Source)-[:PUBLISHED]->(p)\nRETURN length(path) - i AS hop, p.id AS post_id, p.title AS title, p.url AS url,\n       toString(p.published) AS published, s.name AS outlet, p.language AS language,\n       CASE WHEN i < length(path) THEN relationships(path)[i].similarity ELSE null END AS similarity_to_previous\nORDER BY hop",
       "live_gaps": "MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(:Source)-[:IN_COUNTRY]->(c:Country)\nWITH n, c, count(DISTINCT p) AS articles\nOPTIONAL MATCH (c)<-[:IN_COUNTRY]-(:Source)-[:PUBLISHED]->(f:FactCheck)-[:DEBUNKS]->(n)\nWITH c, articles, count(DISTINCT f) AS fact_checks\nRETURN c.name AS country, articles, fact_checks, fact_checks > 0 AS fact_check_published\nORDER BY fact_check_published, articles DESC",
+      "live_cited_sources": "MATCH (p:Post)-[l:LINKS_TO]->(s:Source)\nRETURN s.id AS domain, s.type AS source_type, count(DISTINCT p) AS citing_articles, sum(l.links) AS links\nORDER BY citing_articles DESC, links DESC LIMIT 10",
+      "live_citations": "MATCH (a:Post)-[:CITES]->(b)\nMATCH (sa:Source)-[:PUBLISHED]->(a), (sb:Source)-[:PUBLISHED]->(b)\nRETURN sa.name AS from_outlet, a.title AS from_title, sb.name AS to_outlet, b.title AS to_title,\n       b:FactCheck AS to_factcheck, toString(a.published) AS published\nORDER BY published",
+      "live_syndication": "MATCH (p:Post)-[:LINKS_TO]->(s:Source)\nWITH p, s ORDER BY s.id\nWITH p, collect(s.id) AS fingerprint\nWHERE size(fingerprint) >= 3\nWITH fingerprint, collect(p) AS copies\nWHERE size(copies) >= 3\nMATCH (o:Source)-[:PUBLISHED]->(c:Post) WHERE c IN copies\nRETURN fingerprint, size(copies) AS articles, count(DISTINCT o) AS outlets,\n       head(collect(c.title)) AS example_title, collect(DISTINCT o.name)[0..6] AS example_outlets\nORDER BY articles DESC LIMIT 5",
+      "live_link_coverage": "MATCH (p:Post)\nRETURN count(p) AS articles, sum(CASE WHEN p.links_checked THEN 1 ELSE 0 END) AS pages_read,\n       sum(CASE WHEN (p)-[:LINKS_TO|CITES]->() THEN 1 ELSE 0 END) AS with_outbound_links",
       "live_daily": "MATCH (s:Source)-[:PUBLISHED]->(p:Post)\nWITH date(p.published) AS day, count(p) AS articles, count(DISTINCT s) AS outlets\nRETURN toString(day) AS day, articles, outlets ORDER BY day"
     },
     "factcheck_domains": [

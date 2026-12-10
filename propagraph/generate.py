@@ -201,6 +201,7 @@ def build_dataset(seed: int = SEED) -> dict:
         if not a["ring"]:
             members.setdefault(a["community"], []).append(a)
     ring_accounts = [a for a in accounts if a["ring"]]
+    fans = members["Football Fans United"][:10]
 
     post_no = [1]
 
@@ -302,6 +303,12 @@ def build_dataset(seed: int = SEED) -> dict:
         for p in posts_by_layer["fringe"] + posts_by_layer["influencer"]:
             for a in rng.sample(ring_accounts, rng.randint(12, 22)):
                 ds["amplified"].append((a["id"], p["id"], rng.randint(1, 9)))
+        # Organic fast fans: real long-standing members who boost influencer posts within minutes.
+        # A fixed "fast + several narratives" rule would wrongly flag them; network analysis should not.
+        for p in posts_by_layer["influencer"]:
+            for a in fans:
+                if rng.random() < 0.7:
+                    ds["amplified"].append((a["id"], p["id"], rng.randint(2, 12)))
         # Ordinary accounts boost a few posts much later.
         for p in rng.sample(spread, len(spread) // 2):
             for a in rng.sample(accounts[:275], rng.randint(1, 4)):

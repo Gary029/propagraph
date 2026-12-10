@@ -1,0 +1,257 @@
+{
+  "format_version": 9,
+  "next_node_id": 598,
+  "next_rel_id": 3763,
+  "checkpoint_lsn": 13,
+  "commit_ts": 14,
+  "node_parts": [
+    {
+      "path": "nodes/0-262144-0911c90f852131bba86d62238d4e4064.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 596,
+      "bytes": 444234
+    }
+  ],
+  "rel_parts": [
+    {
+      "path": "relationships/0-262144-b89497ca3d399a222e32285ccda96d46.parquet",
+      "id_lo": 0,
+      "id_hi": 262144,
+      "rows": 3760,
+      "bytes": 37078
+    }
+  ],
+  "bytes_per_node": 771.9447748583939,
+  "bytes_per_rel": 9.843271919147753,
+  "codec": "parquet",
+  "indexes": [
+    {
+      "name": "account_id",
+      "label": "Account",
+      "property": "id"
+    },
+    {
+      "name": "analyst_name",
+      "label": "Analyst",
+      "property": "name"
+    },
+    {
+      "name": "finding_key",
+      "label": "Finding",
+      "property": "key"
+    },
+    {
+      "name": "narrative_id",
+      "label": "Narrative",
+      "property": "id"
+    },
+    {
+      "name": "post_embedding",
+      "label": "Post",
+      "property": "embedding#VECTOR#post_embedding"
+    },
+    {
+      "name": "post_id",
+      "label": "Post",
+      "property": "id"
+    },
+    {
+      "name": "post_semantic",
+      "label": "Post",
+      "property": "semantic#VECTOR#post_semantic"
+    },
+    {
+      "name": "source_id",
+      "label": "Source",
+      "property": "id"
+    }
+  ],
+  "constraints": [],
+  "theater": {
+    "databases": {
+      "neo4j": [
+        25,
+        false
+      ],
+      "system": [
+        25,
+        false
+      ],
+      "system_ontologies": [
+        25,
+        false
+      ]
+    },
+    "index_details": {
+      "account_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Account"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "analyst_name": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Analyst"
+        ],
+        "properties": [
+          "name"
+        ],
+        "with_properties": []
+      },
+      "finding_key": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Finding"
+        ],
+        "properties": [
+          "key"
+        ],
+        "with_properties": []
+      },
+      "narrative_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Narrative"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "post_embedding": {
+        "kind": "Vector",
+        "relationship": false,
+        "labels": [
+          "Post"
+        ],
+        "properties": [
+          "embedding"
+        ],
+        "with_properties": []
+      },
+      "post_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Post"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      },
+      "post_semantic": {
+        "kind": "Vector",
+        "relationship": false,
+        "labels": [
+          "Post"
+        ],
+        "properties": [
+          "semantic"
+        ],
+        "with_properties": []
+      },
+      "source_id": {
+        "kind": "Range",
+        "relationship": false,
+        "labels": [
+          "Source"
+        ],
+        "properties": [
+          "id"
+        ],
+        "with_properties": []
+      }
+    },
+    "index_options": {
+      "account_id": {},
+      "analyst_name": {},
+      "finding_key": {},
+      "narrative_id": {},
+      "post_embedding": {
+        "indexConfig": {
+          "t": "map",
+          "v": {
+            "vector.default_search_expansion_factor": {
+              "t": "float",
+              "v": 3.0
+            },
+            "vector.dimensions": {
+              "t": "int",
+              "v": 256
+            },
+            "vector.hnsw.ef_construction": {
+              "t": "int",
+              "v": 100
+            },
+            "vector.hnsw.m": {
+              "t": "int",
+              "v": 16
+            },
+            "vector.quantization.type": {
+              "t": "string",
+              "v": "BINARY"
+            },
+            "vector.similarity_function": {
+              "t": "string",
+              "v": "COSINE"
+            }
+          }
+        }
+      },
+      "post_id": {},
+      "post_semantic": {
+        "indexConfig": {
+          "t": "map",
+          "v": {
+            "vector.default_search_expansion_factor": {
+              "t": "float",
+              "v": 3.0
+            },
+            "vector.dimensions": {
+              "t": "int",
+              "v": 384
+            },
+            "vector.hnsw.ef_construction": {
+              "t": "int",
+              "v": 100
+            },
+            "vector.hnsw.m": {
+              "t": "int",
+              "v": 16
+            },
+            "vector.quantization.type": {
+              "t": "string",
+              "v": "BINARY"
+            },
+            "vector.similarity_function": {
+              "t": "string",
+              "v": "COSINE"
+            }
+          }
+        }
+      },
+      "source_id": {}
+    },
+    "graph_types": {},
+    "current_graph_type": {
+      "node_types": [],
+      "edge_types": [],
+      "constraints": [],
+      "drop_constraint_names": []
+    },
+    "derived_constraints": {}
+  },
+  "query_engine": "in-memory",
+  "write_engine": "local"
+}

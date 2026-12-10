@@ -1,13 +1,17 @@
-"""Write the Veridia dataset into a Relate single-file store (propagraph.rl)."""
+"""Write the Veridia dataset into a Relate store (propagraph.rl, or a directory for the desk)."""
+import json
+import shutil
 from pathlib import Path
 
 import relate
 
+from . import analysis, semantic
 from .embed import DIM
 from .generate import build_dataset
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_STORE = ROOT / "propagraph.rl"
+SEMANTIC_CACHE = ROOT / "data" / "semantic_vectors.json"
 
 
 def connect(path=DEFAULT_STORE, read_only=False):
@@ -21,6 +25,8 @@ SCHEMA = [
     "CREATE INDEX narrative_id IF NOT EXISTS FOR (n:Narrative) ON (n.id)",
     f"CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) "
     f"OPTIONS {{indexConfig: {{`vector.dimensions`: {DIM}, `vector.similarity_function`: 'cosine'}}}}",
+    f"CREATE VECTOR INDEX post_semantic IF NOT EXISTS FOR (p:Post) ON (p.semantic) "
+    f"OPTIONS {{indexConfig: {{`vector.dimensions`: {semantic.SEM_DIM}, `vector.similarity_function`: 'cosine'}}}}",
 ]
 
 NODE_LOADS = {
@@ -34,6 +40,25 @@ NODE_LOADS = {
     "posts": f"UNWIND $rows AS r CREATE (:Post {{id: r.id, title: r.title, text: r.text, layer: r.layer, "
              f"published: datetime(r.published), embedding: vector(r.embedding, {DIM}, FLOAT32)}})",
 }
+
+SEMANTIC_LOAD = (f"UNWIND $rows AS r MATCH (p:Post {{id: r.id}}) "
+                 f"SET p.semantic = vector(r.semantic, {semantic.SEM_DIM}, FLOAT32)")
+
+
+def semantic_vectors(posts: list) -> dict:
+    """AI vectors per post: from the committed cache, or computed (and cached) if the model is installed."""
+    cache = json.loads(SEMANTIC_CACHE.read_text(encoding="utf-8")) if SEMANTIC_CACHE.exists() else {}
+    want = {p["id"]: p["title"] + ". " + p["text"] for p in posts}
+    if all(k in cache for k in want):
+        return {k: cache[k] for k in want}
+    if not semantic.available():
+        return {}
+    ids = list(want)
+    vecs = semantic.embed_many([want[i] for i in ids])
+    cache = dict(zip(ids, vecs))
+    SEMANTIC_CACHE.parent.mkdir(exist_ok=True)
+    SEMANTIC_CACHE.write_text(json.dumps(cache, separators=(",", ":")), encoding="utf-8")
+    return cache
 
 REL_LOADS = {
     "published": "UNWIND $rows AS r MATCH (s:Source {id: r[0]}), (p:Post {id: r[1]}) CREATE (s)-[:PUBLISHED]->(p)",
@@ -52,7 +77,9 @@ REL_LOADS = {
 
 def build_store(path=DEFAULT_STORE, seed=None) -> dict:
     path = Path(path)
-    if path.exists():
+    if path.is_dir():
+        shutil.rmtree(path)
+    elif path.exists():
         path.unlink()
     ds = build_dataset() if seed is None else build_dataset(seed)
     db = connect(path)
@@ -65,6 +92,10 @@ def build_store(path=DEFAULT_STORE, seed=None) -> dict:
         for key, stmt in REL_LOADS.items():
             rows = [list(r) for r in ds[key]]
             db.execute(stmt, {"rows": rows}).consume()
+        sem = semantic_vectors(ds["posts"])
+        if sem:
+            db.execute(SEMANTIC_LOAD, {"rows": [{"id": k, "semantic": v} for k, v in sem.items()]}).consume()
+        found = analysis.run(db)
         db.commit()
         counts = db.execute(
             "MATCH (n) WITH labels(n)[0] AS label, count(*) AS c RETURN label, c ORDER BY label"
@@ -72,4 +103,5 @@ def build_store(path=DEFAULT_STORE, seed=None) -> dict:
         rels = db.execute("MATCH ()-[r]->() RETURN count(r) AS c").single()["c"]
     finally:
         db.close()
-    return {"nodes": {r["label"]: r["c"] for r in counts}, "relationships": rels, "path": str(path)}
+    return {"nodes": {r["label"]: r["c"] for r in counts}, "relationships": rels, "path": str(path),
+            "ai_vectors": len(sem), "analysis": found}

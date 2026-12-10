@@ -5,7 +5,10 @@
     python -m propagraph trace post-001        follow a post back to the origin of its claim
     python -m propagraph match "some text"     is this text a known narrative, reworded?
     python -m propagraph gaps fluoride-plot    communities that saw the claim but not the fact-check
-    python -m propagraph rings                 accounts that boost several narratives within minutes
+    python -m propagraph rings                 coordination clusters (Louvain on co-boosting accounts)
+    python -m propagraph influence             sources the chains depend on (PageRank over CITES)
+    python -m propagraph desk                  five analyst agents investigate at once; one writer, one transaction each
+    python -m propagraph findings              what the desk filed
     python -m propagraph cypher "MATCH ..."    run any read-only Cypher against the store
     python -m propagraph web                   open the browser view (Relate running as WebAssembly)
     python -m propagraph live "claim" --lang english   real news coverage from GDELT, into live/<claim>.rl
@@ -72,9 +75,13 @@ def show_match(res):
         print(bold(f"\nMatches narrative '{v['narrative_id']}' (best similarity {v['best_score']}, "
                    f"{v['supporting_posts']} supporting posts):"))
         print(wrap(v["narrative"], "  "))
+    elif res.get("related_topic"):
+        t = res["related_topic"]
+        print(bold(f"\nSame topic as '{t['narrative_id']}' (similarity {t['score']}), but not the same claim."))
     else:
         print(bold("\nNo known narrative matches this text."))
-    print(dim("\n  nearest posts:"))
+    how = "multilingual AI model" if res["mode"] == "ai" else "built-in word hashing"
+    print(dim(f"\n  nearest posts ({how}, 0.5 = unrelated, 1.0 = identical):"))
     for r in res["matches"]:
         print(f"  {r['score']:.3f}  {r['post_id']}  {r['title'][:48]:<48}  {dim(r['narrative_id'] or '-')}")
     print()
@@ -92,12 +99,28 @@ def show_gaps(res):
 
 
 def show_rings(res):
-    lo, hi = res["created_range"]
-    print(bold(f"\n{res['count']} accounts boosted 2+ narratives within 10 minutes of publication; "
-               f"all were created between {lo} and {hi}.\n"))
-    for r in res["accounts"]:
-        print(f"  {r['account']:<22} created {r['created']}  {r['fast_boosts']:>3} fast boosts  "
-              f"{r['narratives']} narratives  {r['communities']} communities")
+    print()
+    print(bold(f"Network analysis found {len(res['clusters'])} clusters of accounts that boost the same posts within "
+               f"minutes of each other. {res['coordinated_accounts']} accounts are in clusters scored as coordinated."))
+    print(dim(f"  (A fixed rule, 'boosts 2+ narratives within 10 minutes', would flag {res['fixed_rule_would_flag']} accounts.)"))
+    for c in res["clusters"]:
+        verdict = col("COORDINATED", "31;1") if c["coordinated"] else col("organic", "32")
+        print()
+        print(f"  {c['cluster']}  {verdict}  {c['size']} accounts  density {c['density']}  "
+              f"median {c['median_minutes']} min to boost  {c['narratives']} narratives")
+        print(dim(f"    accounts opened {c['created_first']} to {c['created_last']} ({c['created_span_days']} days apart); "
+                  f"communities: {', '.join(c['communities']) or 'none'}"))
+        print(dim("    " + ", ".join(m["account"] for m in c["members"][:8]) + (" ..." if len(c["members"]) > 8 else "")))
+    print()
+
+
+def show_influence(rows):
+    print()
+    print(bold("Sources the laundering chains depend on (PageRank over CITES, summed per source):"))
+    print()
+    for r in rows:
+        tag = col(f"[{r['source_type']}]", C.get(r["source_type"], "0"))
+        print(f"  {r['influence']:.4f}  {tag:<22} {r['source']}  {dim(str(r['posts']) + ' posts')}")
     print()
 
 
@@ -105,7 +128,7 @@ def show_live(res):
     s = res["summary"]
     first = s["first_seen"][:16].replace("T", " ")
     print()
-    print(bold(f"Live desk: \"{s['claim']}\" in {s['articles']} headlines from {s['outlets']} outlets in "
+    print(bold(f"Live desk: \"{s['claim']}\" in {s['articles']} articles from {s['outlets']} outlets in "
                f"{s['countries']} countries, first seen {first}. Fact-checks found: {s['fact_checks']}."))
     print()
     print(dim("  First seen (GDELT's first sighting of each article):"))
@@ -114,13 +137,27 @@ def show_live(res):
         print(f"  {when}  {r['outlet']:<28} {(r['country'] or ''):<16} {r['title'][:60]}")
     if len(res["chain"]) > 1:
         print()
-        print(dim("  Near-duplicate headlines (wording 0.6+ similar within 72 hours; inferred, not confirmed citations):"))
+        print(dim("  Near-duplicate headlines (wording 0.8+ on a 0-1 scale within 72 hours; inferred, not confirmed citations):"))
         for r in reversed(res["chain"]):
             sim = (f"  similarity {r['similarity_to_previous']}" if r["similarity_to_previous"] is not None
                    else col("  EARLIEST", "31;1"))
             when = r["published"][:16].replace("T", " ")
             print(f"  hop {r['hop']}  {when}  {r['outlet']:<28}{dim(sim)}")
             print(dim(f"         {r['title'][:84]}"))
+    cov = res.get("link_coverage")
+    if cov:
+        print()
+        print(dim(f"  What the coverage cites (read {cov['pages_read']} of {cov['articles']} article pages; links inside paragraphs only):"))
+        for r in res["cited_sources"][:8]:
+            fc = col("  fact-check", "32") if r["source_type"] == "factcheck" else ""
+            print(f"  {r['citing_articles']:>4} articles link to {r['domain']}{fc}")
+        for r in res.get("syndication", [])[:3]:
+            print()
+            print(bold(f"  One story, {r['articles']} articles on {r['outlets']} outlets:") + dim(" identical citation fingerprint"))
+            print(dim(f"    \"{r['example_title'][:80]}\" on {', '.join(r['example_outlets'][:4])} ..."))
+            print(dim(f"    cites: {', '.join(r['fingerprint'][:6])}"))
+        for c in res.get("citations", [])[:5]:
+            print(f"  {c['from_outlet']} cites {c['to_outlet']}" + (col("  (fact-check)", "32") if c["to_factcheck"] else ""))
     print()
     print(dim("  Countries where the claim ran, and whether a fact-check was published there:"))
     for r in res["gaps"]:
@@ -128,6 +165,22 @@ def show_live(res):
         print(f"  {r['country'] or 'Unknown':<24} {r['articles']:>3} articles  {state}")
     print()
     print(dim(f"  Saved to {res['store']}"))
+    print()
+
+
+def show_desk(res):
+    print()
+    print(bold(f"Investigation desk: {len(res['reports'])} analysts worked the graph in parallel; "
+               f"{res['findings']} findings committed, {res['confirmed_by_two']} confirmed by two analysts."))
+    print(dim("  Each analyst read its own snapshot; the editor committed each report as one transaction."))
+    print()
+    for r in res["reports"]:
+        state = (col(f"committed {r['bookmark']}", "32") if r["outcome"] == "committed"
+                 else col(r["outcome"].upper(), "31;1"))
+        extra = dim(f"  ({r['detail']})") if r.get("detail") else ""
+        print(f"  {r['analyst']:<16} {r['findings']:>3} findings  worked {r['worked_ms']:>4} ms  {state}{extra}")
+    print()
+    print(dim(f"  Findings from rejected reports in the graph: {res['rejected_findings_in_graph']}. Store: {res['store']}"))
     print()
 
 
@@ -151,9 +204,15 @@ def main(argv=None):
     p = sub.add_parser("match", help="match text to a known narrative")
     p.add_argument("text")
     p.add_argument("-k", type=int, default=5)
+    p.add_argument("--mode", choices=["auto", "ai", "hash"], default="auto",
+                   help="ai = multilingual model (pip install -r requirements-ai.txt), hash = built-in")
     p = sub.add_parser("gaps", help="communities the fact-check never reached")
     p.add_argument("narrative_id")
-    sub.add_parser("rings", help="fast multi-narrative amplifiers")
+    sub.add_parser("rings", help="coordination clusters found by network analysis")
+    sub.add_parser("influence", help="sources the laundering chains depend on (PageRank)")
+    p = sub.add_parser("desk", help="several analyst agents investigate at once (transactions)")
+    p.add_argument("--keep", action="store_true", help="add to the existing desk/ store instead of rebuilding it")
+    sub.add_parser("findings", help="list the findings filed on the investigation desk")
     p = sub.add_parser("cypher", help="run a read-only Cypher query")
     p.add_argument("query")
     sub.add_parser("export-web", help="write web/graph.json and web/queries.json from the store")
@@ -176,6 +235,16 @@ def main(argv=None):
     if a.cmd == "export-web":
         from .export import export_web
         print(export_web(a.store))
+        return
+    if a.cmd == "desk":
+        from .desk import run_desk
+        res = run_desk(fresh=not a.keep)
+        print(json.dumps(res, indent=2, default=str)) if a.json else show_desk(res)
+        return
+    if a.cmd == "findings":
+        from .desk import findings
+        rows = findings()
+        print(json.dumps(rows, indent=2, default=str)) if a.json else show_rows(rows)
         return
     if a.cmd == "live":
         from .live import build_live, report
@@ -210,11 +279,13 @@ def main(argv=None):
         elif a.cmd == "trace":
             res = q.trace(db, a.post_id)
         elif a.cmd == "match":
-            res = q.match(db, a.text, a.k)
+            res = q.match(db, a.text, a.k, a.mode)
         elif a.cmd == "gaps":
             res = q.gaps(db, a.narrative_id)
         elif a.cmd == "rings":
             res = q.rings(db)
+        elif a.cmd == "influence":
+            res = q.influence(db)
         elif a.cmd == "cypher":
             res = db.execute(a.query).data()
     finally:
@@ -230,6 +301,8 @@ def main(argv=None):
         show_gaps(res)
     elif a.cmd == "rings":
         show_rings(res)
+    elif a.cmd == "influence":
+        show_influence(res)
     elif a.cmd == "stats":
         print(json.dumps(res, indent=2))
     else:

@@ -1,35 +1,11 @@
 // The Propagraph web edition: loads the exported graph into Relate (WebAssembly) and runs
 // the same Cypher the CLI uses (queries.json), entirely in the browser.
 import init, { RelateDb } from "./vendor/relate/relate.js";
+import { embed, tokens } from "./embed.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 let db, Q, QL;
-
-// ---- embedder: identical to propagraph/embed.py ----
-const DIM = 256;
-const STOP = new Set(("a an the and or of to in on for is are was were be been it its this that with as at by " +
-  "from they them their we our you your he she his her not no but so if into about will " +
-  "would can could has have had do does did just very than then there here what who why how").split(" "));
-function fnv1a(text) {
-  let h = 0x811c9dc5;
-  for (const b of new TextEncoder().encode(text)) { h ^= b; h = Math.imul(h, 0x01000193) >>> 0; }
-  return h >>> 0;
-}
-function tokens(text) {
-  const words = (text.toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => !STOP.has(w) && w.length > 2);
-  return words.map((w) => {
-    for (const suf of ["ing", "ed", "es", "s"]) if (w.endsWith(suf) && w.length - suf.length >= 4) return w.slice(0, -suf.length);
-    return w;
-  });
-}
-function embed(text) {
-  const v = new Array(DIM).fill(0), t = tokens(text);
-  const feats = t.concat(t.slice(1).map((b, i) => t[i] + "_" + b));
-  for (const f of feats) { const h = fnv1a(f); v[h % DIM] += ((h >>> 31) & 1 ? -1 : 1) * (f.includes("_") ? 0.5 : 1); }
-  const n = Math.sqrt(v.reduce((s, x) => s + x * x, 0)) || 1;
-  return v.map((x) => Math.round((x / n) * 1e6) / 1e6);
-}
 
 // ---- Relate helpers ----
 function run(query, params = null) {
@@ -62,6 +38,7 @@ async function boot() {
   db.begin();
   for (const [key, stmt] of Object.entries(queries.loads.nodes)) run(stmt, { rows: graph.nodes[key] });
   for (const [key, stmt] of Object.entries(queries.loads.rels)) run(stmt, { rows: graph.rels[key] });
+  for (const [key, stmt] of Object.entries(queries.loads.extra)) if (graph.extra[key]?.length) run(stmt, { rows: graph.extra[key] });
   db.commit();
   const nodes = run("MATCH (n) RETURN count(n) AS c")[0].c;
   const rels = run("MATCH ()-[r]->() RETURN count(r) AS c")[0].c;
@@ -215,29 +192,52 @@ function doNetwork() {
     const missed = gaps.filter((g) => !g.fact_check_arrived).length;
     const parts = [`${posts.length} posts`, `${cites.length} citations`, `${comms.size} communities`].concat(showRing ? [`${ringIds.size} amplifier accounts`] : []);
     $("#net-caption").innerHTML = `This plate holds ${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}. The red thread is the laundering path behind ${esc(headline?.source ?? "the headline")}; the ${word(missed)} black ${missed === 1 ? "sphere is a community" : "spheres are communities"} that never saw the fact-check; the green ones did.`;
-    out.innerHTML = queryBlock([Q.network_posts, Q.network_cites, Q.network_communities, Q.network_ring].join("\n\n"));
+    const hubs = run(Q.influence);
+    let hh = `<h3 class="headline small">The Hubs the Chains Depend On</h3><p class="deck">PageRank over every citation: an outlet ranks high when posts that are themselves cited cite it.</p>`;
+    hh += `<table><thead><tr><th>Source</th><th>Type</th><th class="num">Posts</th><th class="num">Influence</th></tr></thead><tbody>`;
+    hubs.forEach((r) => { hh += `<tr><td>${esc(r.source)}</td><td><span class="tag ${esc(r.source_type)}">${esc(r.source_type)}</span></td><td class="num">${r.posts}</td><td class="num"><span class="scorebar" style="width:${(r.influence / hubs[0].influence) * 60}px"></span>${r.influence.toFixed(3)}</td></tr>`; });
+    out.innerHTML = hh + "</tbody></table>" + queryBlock([Q.network_posts, Q.network_cites, Q.network_communities, Q.network_ring, Q.influence].join("\n\n"));
   } catch (e) { fail(out, e); }
 }
 
 // ---- Claim check ----
-function doMatch() {
+let aiModel = null;
+async function aiEmbed(text) {
+  if (!aiModel) {
+    $("#match-status").textContent = "Loading the multilingual model (about 118 MB, once per browser)...";
+    const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+    aiModel = await pipeline("feature-extraction", "Xenova/paraphrase-multilingual-MiniLM-L12-v2", { dtype: "q8" });
+  }
+  $("#match-status").textContent = "";
+  const out = await aiModel(text, { pooling: "mean", normalize: true });
+  return Array.from(out.data, (x) => Math.round(x * 1e5) / 1e5);
+}
+
+// Relate scores cosine similarity on a 0-1 scale, (1 + cos) / 2: 0.5 means unrelated.
+const THRESHOLD = { hash: 0.62, ai: 0.82 }, RELATED = { hash: 0.62, ai: 0.72 };
+async function doMatch() {
   const text = $("#match-text").value.trim(), out = $("#match-out");
   if (!text) return;
+  const mode = $("#match-ai").checked ? "ai" : "hash";
   try {
-    const rows = run(Q.match, { embedding: embed(text), k: 5 });
+    const rows = mode === "ai" ? run(Q.match_semantic, { embedding: await aiEmbed(text), k: 5 }) : run(Q.match, { embedding: embed(text), k: 5 });
     const votes = {};
-    rows.forEach((r) => { if (r.narrative_id && r.score >= 0.45) (votes[r.narrative_id] ||= []).push(r); });
+    rows.forEach((r) => { if (r.narrative_id && r.score >= THRESHOLD[mode]) (votes[r.narrative_id] ||= []).push(r); });
     const best = Object.values(votes).sort((a, b) => b.length - a.length || b[0].score - a[0].score)[0];
+    const related = !best && rows[0]?.narrative_id && rows[0].score >= RELATED[mode] ? rows[0] : null;
     let h = best
       ? `<span class="stamp">Known narrative</span><h3 class="headline small">${esc(best[0].narrative)}</h3><p class="deck">${cap(word(best.length))} of the five nearest posts on file carry this narrative. Closest similarity: ${best[0].score.toFixed(2)}.</p>`
-      : `<span class="stamp clear">No match on file</span><h3 class="headline small">No known narrative matches this text.</h3>`;
+      : related
+        ? `<span class="stamp clear">Same topic, different claim</span><h3 class="headline small">This text is about the same subject as a known narrative, but does not make its claim.</h3><p class="deck">Nearest narrative: ${esc(related.narrative)} (similarity ${related.score.toFixed(2)}).</p>`
+        : `<span class="stamp clear">No match on file</span><h3 class="headline small">No known narrative matches this text.</h3>`;
+    h += `<p class="legend">Matched with ${mode === "ai" ? "the multilingual AI model" : "built-in word hashing"}. Similarity runs from 0.5 (unrelated) to 1.0 (identical).</p>`;
     h += `<table><thead><tr><th>Nearest post</th><th>Source</th><th>Narrative</th><th class="num">Similarity</th></tr></thead><tbody>`;
     rows.forEach((r) => {
       h += `<tr><td>${esc(r.title)}</td><td><span class="tag ${esc(r.source_type)}">${esc(r.source_type)}</span> ${esc(r.source)}</td>
-        <td>${esc(r.narrative_id || "none")}</td><td class="num"><span class="scorebar" style="width:${Math.max(0, r.score) * 60}px"></span>${r.score.toFixed(2)}</td></tr>`;
+        <td>${esc(r.narrative_id || "none")}</td><td class="num"><span class="scorebar" style="width:${Math.max(0, (r.score - 0.5) * 2) * 60}px"></span>${r.score.toFixed(2)}</td></tr>`;
     });
-    out.innerHTML = h + "</tbody></table>" + queryBlock(Q.match);
-  } catch (e) { fail(out, e); }
+    out.innerHTML = h + "</tbody></table>" + queryBlock(mode === "ai" ? Q.match_semantic : Q.match);
+  } catch (e) { $("#match-status").textContent = ""; fail(out, e); }
 }
 
 // ---- Corrections ----
@@ -265,16 +265,22 @@ function doGaps() {
 function doRings() {
   const out = $("#rings-out");
   try {
-    const rows = run(Q.rings);
-    const created = rows.map((r) => r.created).sort();
-    const loners = rows.filter((r) => r.communities === 0).length;
-    let h = `<p class="kicker">The Amplifiers</p>`;
-    h += `<h2 class="headline">${rows.length} Accounts, One Week, Every Narrative</h2>`;
-    h += `<p class="deck">These accounts boosted posts from two or more narratives within ten minutes of publication. All were created between ${esc(longDate(created[0]))} and ${esc(longDate(created[created.length - 1]))}, and ${word(loners)} of them belong to no community.</p>`;
-    h += `<p class="byline"><span>A pattern, not a verdict</span><span>A human reviews every account</span></p>`;
-    h += `<div class="classifieds">`;
-    rows.forEach((r) => { h += `<div class="ad"><b>${esc(r.account)}</b>Opened ${esc(longDate(r.created))}. ${r.fast_boosts} fast boosts across ${r.narratives} narratives. Communities: ${r.communities}.</div>`; });
-    out.innerHTML = h + "</div>" + queryBlock(Q.rings);
+    const clusters = run(Q.clusters);
+    const rule = run(Q.rings_rule).length;
+    const coord = clusters.filter((c) => c.coordinated), organic = clusters.filter((c) => !c.coordinated);
+    const flagged = coord.reduce((s, c) => s + c.size, 0);
+    let h = `<p class="kicker">The Amplifiers &middot; network analysis</p>`;
+    h += `<h2 class="headline">${cap(word(flagged))} Accounts Move as One</h2>`;
+    h += `<p class="deck">The desk linked every pair of accounts that boosted the same post within ten minutes of each other, then let Louvain community detection find the groups. ${cap(word(clusters.length))} groups emerged. ${cap(word(coord.length))} ${coord.length === 1 ? "is" : "are"} dense, fast and made of accounts opened within days of each other; ${word(organic.length)} ${organic.length === 1 ? "is" : "are"} real fans who simply react quickly.</p>`;
+    h += `<p class="byline"><span>A pattern, not a verdict</span><span>A fixed "fast on two narratives" rule would have flagged ${rule} accounts</span></p>`;
+    clusters.forEach((c) => {
+      const members = run(Q.cluster_members, { cluster_id: c.cluster });
+      h += `<div class="box"><p class="kicker" style="color:${c.coordinated ? "var(--origin)" : "var(--factcheck)"}">${c.coordinated ? "Coordinated" : "Organic"} &middot; ${esc(c.cluster)}</p>
+        <h3 class="headline small">${cap(word(c.size))} accounts, ${c.coordinated ? `opened within ${c.created_span_days} days` : `opened over ${Math.round(c.created_span_days / 365)} years`}</h3>
+        <p>Density ${c.density} (1.0 means every pair boosts together). Median time to boost: ${c.median_minutes} minutes. Narratives boosted: ${c.narratives}. Communities: ${esc(c.communities.join(", ") || "none")}.</p>
+        <div class="classifieds">${members.map((m) => `<div class="ad"><b>${esc(m.account)}</b>Opened ${esc(longDate(m.created + "T00:00:00"))}${m.community ? ". " + esc(m.community) : ""}</div>`).join("")}</div></div>`;
+    });
+    out.innerHTML = h + queryBlock([Q.clusters, Q.cluster_members].join("\n\n"));
   } catch (e) { fail(out, e); }
 }
 
@@ -303,12 +309,16 @@ function isFactCheck(a) {
   const dom = (a.domain || "").toLowerCase();
   return QL.factcheck_domains.some((d) => dom === d || dom.endsWith("." + d)) || FC_WORDS.test(a.title || "") || /fact-?check|cek-fakta|hoaks/i.test(a.url || "");
 }
-function shapeLive(articles, claim) {
+function shapeLive(articles, claim, allow = null) {
   const words = claimWords(claim), posts = [], fcs = [], sources = new Map(), seen = new Set();
   articles.forEach((a, i) => {
     if (!a.url || seen.has(a.url)) return;
-    const stems = new Set(tokens(a.title || "").map((t) => t.slice(0, 5)));
-    if (words.size && [...words].filter((w) => stems.has(w.slice(0, 5))).length < Math.min(2, words.size)) return;
+    if (allow) {
+      if (!allow.has(a.url)) return;   // replay the saved decision (made from article text)
+    } else {
+      const stems = new Set(tokens(a.title || "").map((t) => t.slice(0, 5)));
+      if (words.size && [...words].filter((w) => stems.has(w.slice(0, 5))).length < Math.min(2, words.size)) return;
+    }
     seen.add(a.url);
     const fc = isFactCheck(a), dom = (a.domain || "unknown").toLowerCase();
     if (!sources.has(dom)) sources.set(dom, { domain: dom, type: fc ? "factcheck" : "outlet", country: a.sourcecountry || "Unknown" });
@@ -335,7 +345,7 @@ async function fetchGdelt(query, timespan) {
   throw new Error("GDELT is refusing requests right now. Try again in a few minutes, or open the saved edition.");
 }
 
-function renderLive(claim, data) {
+function renderLive(claim, data, derived = null) {
   const ldb = new RelateDb();
   const lrun = (q, p = null) => { const r = JSON.parse(ldb.execute(q, p ? JSON.stringify(p) : null)); if (r.error) throw new Error(r.error); return r.rows; };
   for (const s of QL.schema) lrun(s);
@@ -344,7 +354,12 @@ function renderLive(claim, data) {
   lrun(QL.loads.sources, { rows: data.sources });
   lrun(QL.loads.posts, { rows: data.posts });
   lrun(QL.loads.factchecks, { rows: data.factchecks });
-  lrun(QL.loads.echoes, { threshold: 0.6 });
+  if (derived) {
+    lrun(QL.loads.checked, { ids: derived.checked });
+    lrun(QL.loads.cites, { rows: derived.cites });
+    lrun(QL.loads.links_to, { rows: derived.links_to });
+  }
+  lrun(QL.loads.echoes, { threshold: 0.8 });
   ldb.commit();
   const s = lrun(QL.cypher.live_summary)[0];
   const first = lrun(QL.cypher.live_first_seen);
@@ -354,7 +369,7 @@ function renderLive(claim, data) {
   const miss = gaps.filter((g) => !g.fact_check_published);
   const days = Math.max(1, Math.round((Date.parse(s.last_seen) - Date.parse(s.first_seen)) / 864e5));
   let h = `<p class="kicker">Wire check</p>`;
-  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Headline${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
+  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Article${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
   h += `<p class="deck">${s.outlets} outlets carried it. GDELT first saw it on ${esc(longDate(s.first_seen))}. The desk found ${word(s.fact_checks)} fact-check${s.fact_checks === 1 ? "" : "s"}${miss.length ? `, and none was published in ${word(miss.length)} of the countries where the claim ran` : ""}.</p>`;
   const maxD = Math.max(...daily.map((d) => d.articles));
   h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
@@ -363,14 +378,32 @@ function renderLive(claim, data) {
   h += `<p class="dropcap">The first headline GDELT found came from ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}. The earliest ten are listed here as the wire printed them, each linked to its source.</p>`;
   first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
   h += `</div>`;
+  if (derived) {
+    const cov = lrun(QL.cypher.live_link_coverage)[0], cited = lrun(QL.cypher.live_cited_sources), cits = lrun(QL.cypher.live_citations);
+    const synd = lrun(QL.cypher.live_syndication);
+    h += `<h3 class="headline small">What the Coverage Cites</h3><p class="deck">The desk read ${cov.pages_read} of ${cov.articles} article pages and kept the links inside their paragraphs. These are real, observed links, not inferences.</p>`;
+    if (cited.length) {
+      h += `<table><thead><tr><th>Linked outlet</th><th class="num">Articles linking</th><th class="num">Links</th></tr></thead><tbody>`;
+      cited.forEach((r) => { h += `<tr><td>${esc(r.domain)}${r.source_type === "factcheck" ? ' <span class="tag factcheck">fact-check</span>' : ""}</td><td class="num">${r.citing_articles}</td><td class="num">${r.links}</td></tr>`; });
+      h += `</tbody></table>`;
+    }
+    synd.forEach((r) => {
+      h += `<div class="box"><p class="kicker">One story, ${r.articles} articles</p><h3 class="headline small">"${esc(r.example_title)}"</h3><p>${r.articles} articles on ${r.outlets} outlets cite exactly the same sources (${esc(r.fingerprint.join(", "))}): one story republished, not ${r.outlets} independent reports. Among them: ${esc(r.example_outlets.join(", "))}.</p></div>`;
+    });
+    if (cits.length) {
+      h += `<p class="legend">Articles in this set that cite each other directly:</p><table><tbody>`;
+      cits.forEach((c) => { h += `<tr><td>${esc(c.from_outlet)}</td><td>cites</td><td>${esc(c.to_outlet)}${c.to_factcheck ? ' <span class="tag factcheck">fact-check</span>' : ""}</td></tr>`; });
+      h += `</tbody></table>`;
+    }
+  }
   if (chain.length > 1) {
-    h += `<h3 class="headline small">Near-Duplicate Headlines</h3><p class="deck">Each step links a headline to an earlier one in the same language, within 72 hours, whose wording is at least 0.6 similar: the sign of syndicated or copied copy. Inferred from wording, not proven.</p>`;
+    h += `<h3 class="headline small">Near-Duplicate Headlines</h3><p class="deck">Each step links a headline to an earlier one in the same language, within 72 hours, whose wording scores at least 0.8 on a 0 to 1 similarity scale: the sign of syndicated or copied copy. Inferred from wording, not proven.</p>`;
     h += `<table><thead><tr><th>Step</th><th>Seen</th><th>Outlet</th><th>Headline</th><th class="num">Similarity</th></tr></thead><tbody>`;
     [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
     h += `</tbody></table>`;
   }
   h += `<h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
-  gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} headline${g.articles === 1 ? "" : "s"}</span></div>`; });
+  gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`; });
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
 }
 
@@ -378,12 +411,12 @@ async function doLive(sample = false) {
   const out = $("#live-out"), status = $("#live-status");
   out.innerHTML = "";
   try {
-    let claim, articles;
+    let claim, articles, derived = null, saved = null;
     if (sample) {
       const res = await fetch("live-sample.json", { cache: "reload" });
       if (!res.ok) throw new Error("No saved edition yet. Run: python -m propagraph live \"your claim\"");
-      const saved = await res.json();
-      claim = saved.claim; articles = saved.articles;
+      saved = await res.json();
+      claim = saved.claim; articles = saved.articles; derived = saved.derived || null;
       status.textContent = `Saved edition: "${claim}", fetched from GDELT on ${longDate(saved.fetched)}.`;
     } else {
       claim = $("#live-claim").value.trim();
@@ -392,9 +425,9 @@ async function doLive(sample = false) {
       articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
       status.textContent = `GDELT returned ${articles.length} articles.`;
     }
-    const data = shapeLive(articles, claim);
-    if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. Try other key words or a longer window.`);
-    out.innerHTML = renderLive(claim, data);
+    const data = shapeLive(articles, claim, sample && saved.on_topic ? new Set(saved.on_topic) : null);
+    if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. In the browser the desk can only read headlines; the command line also reads each article page: python -m propagraph live "${claim}"`);
+    out.innerHTML = renderLive(claim, data, derived);
   } catch (e) { status.textContent = ""; fail(out, e); }
 }
 
@@ -411,6 +444,7 @@ document.querySelectorAll(".sections button").forEach((b) => b.addEventListener(
 $("#run-trace").addEventListener("click", doTrace);
 $("#headline").addEventListener("change", doTrace);
 $("#run-match").addEventListener("click", doMatch);
+$("#match-ai").addEventListener("change", () => { if ($("#match-out").innerHTML) doMatch(); });
 document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => { $("#match-text").value = b.dataset.example; doMatch(); }));
 $("#narrative").addEventListener("change", doGaps);
 $("#net-narrative").addEventListener("change", doNetwork);

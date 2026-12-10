@@ -97,6 +97,23 @@ def live_check(claim: str, lang: str = "english", timespan: str = "4weeks") -> d
     return report(build_live(claim, timespan, lang=lang or None))
 
 
+@mcp.tool()
+def file_finding(analyst: str, kind: str, summary: str, evidence: list[str]) -> dict:
+    """File a finding on the shared investigation desk (desk/ store). Several agents may call this at
+    once: Relate admits one writer at a time, so busy calls wait and retry. The finding is committed in
+    one transaction, and only if every evidence id (post, narrative, community or cluster id) exists;
+    the same finding from two agents is merged and its confirmations count goes up."""
+    from .desk import file_one
+    return file_one(analyst, kind, summary, evidence)
+
+
+@mcp.tool()
+def list_findings() -> list:
+    """Findings on the investigation desk, with how many analysts confirmed each."""
+    from .desk import findings
+    return findings()
+
+
 def main():
     mcp.run()
 

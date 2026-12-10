@@ -1,17 +1,25 @@
 """Live mode: pull real news coverage of a claim from GDELT into its own Relate store.
 
 GDELT's DOC 2.0 API (https://api.gdeltproject.org, free, no key) returns article headlines,
-outlets, languages, countries and the time GDELT first saw each article. It does NOT return
-article text or the links between articles, so live mode cannot see real citations. Instead,
-one Cypher query infers LIKELY_ECHOES links between near-duplicate headlines: each article points
+outlets, languages, countries and the time GDELT first saw each article, but not article text
+or links. So live mode then downloads each article page (up to 250), keeps the articles whose
+paragraph text is about the claim (the headline decides when a page cannot be read), and reads
+their outbound links. Only the links and the on-topic decision are saved, never the article text:
+
+- CITES {observed: true}: the article links to another article in the same set (a real citation).
+- LINKS_TO {links}: the article links to another outlet's site (what the coverage relies on).
+
+Separately, one Cypher query infers LIKELY_ECHOES links between near-duplicate headlines: each article points
 to the most similar earlier headline in the same language within 72 hours, if the wording is at
-least 0.6 similar. That catches syndicated or copied wording; it is labelled as inferred, never proof.
+least 0.8 on Relate's 0-1 cosine scale (0.5 = unrelated). That catches syndicated or copied wording; it is labelled as inferred, never proof.
 
 The same loads and queries run in the browser (web/app.js), via web/queries.json.
 """
 import json
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -52,6 +60,12 @@ LIVE_LOADS = {
     "factchecks": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) "
                   "CREATE (f:FactCheck {id: r.id, title: r.title, url: r.url, published: datetime(r.published), "
                   "language: r.language}) CREATE (s)-[:PUBLISHED]->(f) CREATE (f)-[:DEBUNKS]->(n)",
+    "checked": "UNWIND $ids AS id MATCH (p:Post {id: id}) SET p.links_checked = true",
+    "cites": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) MATCH (b) WHERE (b:Post OR b:FactCheck) AND b.id = r.to "
+             "CREATE (a)-[:CITES {observed: true}]->(b)",
+    "links_to": "UNWIND $rows AS r MATCH (a:Post {id: r.from}) "
+                "MERGE (s:Source {id: r.domain}) ON CREATE SET s.name = r.domain, s.type = r.type "
+                "CREATE (a)-[:LINKS_TO {links: r.links}]->(s)",
     "echoes": """
 MATCH (p:Post), (q:Post)
 WHERE q.language = p.language AND q.published < p.published
@@ -104,12 +118,140 @@ WITH c, articles, count(DISTINCT f) AS fact_checks
 RETURN c.name AS country, articles, fact_checks, fact_checks > 0 AS fact_check_published
 ORDER BY fact_check_published, articles DESC
 """.strip(),
+    "live_cited_sources": """
+MATCH (p:Post)-[l:LINKS_TO]->(s:Source)
+RETURN s.id AS domain, s.type AS source_type, count(DISTINCT p) AS citing_articles, sum(l.links) AS links
+ORDER BY citing_articles DESC, links DESC LIMIT 10
+""".strip(),
+    "live_citations": """
+MATCH (a:Post)-[:CITES]->(b)
+MATCH (sa:Source)-[:PUBLISHED]->(a), (sb:Source)-[:PUBLISHED]->(b)
+RETURN sa.name AS from_outlet, a.title AS from_title, sb.name AS to_outlet, b.title AS to_title,
+       b:FactCheck AS to_factcheck, toString(a.published) AS published
+ORDER BY published
+""".strip(),
+    "live_syndication": """
+MATCH (p:Post)-[:LINKS_TO]->(s:Source)
+WITH p, s ORDER BY s.id
+WITH p, collect(s.id) AS fingerprint
+WHERE size(fingerprint) >= 3
+WITH fingerprint, collect(p) AS copies
+WHERE size(copies) >= 3
+MATCH (o:Source)-[:PUBLISHED]->(c:Post) WHERE c IN copies
+RETURN fingerprint, size(copies) AS articles, count(DISTINCT o) AS outlets,
+       head(collect(c.title)) AS example_title, collect(DISTINCT o.name)[0..6] AS example_outlets
+ORDER BY articles DESC LIMIT 5
+""".strip(),
+    "live_link_coverage": """
+MATCH (p:Post)
+RETURN count(p) AS articles, sum(CASE WHEN p.links_checked THEN 1 ELSE 0 END) AS pages_read,
+       sum(CASE WHEN (p)-[:LINKS_TO|CITES]->() THEN 1 ELSE 0 END) AS with_outbound_links
+""".strip(),
     "live_daily": """
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
 WITH date(p.published) AS day, count(p) AS articles, count(DISTINCT s) AS outlets
 RETURN toString(day) AS day, articles, outlets ORDER BY day
 """.strip(),
 }
+
+
+SKIP_LINK_DOMAINS = re.compile(
+    r"(^|\.)(facebook|twitter|x|linkedin|instagram|pinterest|reddit|whatsapp|telegram|tiktok|youtube|google|"
+    r"googleapis|gstatic|apple|doubleclick|amazon|amzn|bit|flipboard|newsbreak|feedburner|gravatar|"
+    r"wordpress|disqus|cloudflare|addtoany|sharethis|tumblr|threads|bsky|mastodon|spotify|t)\.[a-z.]+$")
+
+
+class _Links(HTMLParser):
+    """Collects links that sit inside paragraph text, where journalists put their citations.
+    Menus, footers, share bars and ownership boilerplate live outside <p> and are ignored."""
+
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+        self.text = []
+        self.in_p = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "p":
+            self.in_p += 1
+        elif tag == "a" and self.in_p:
+            href = dict(attrs).get("href")
+            if href:
+                self.hrefs.append(href)
+
+    def handle_endtag(self, tag):
+        if tag == "p" and self.in_p:
+            self.in_p -= 1
+
+    def handle_data(self, data):
+        if self.in_p:
+            self.text.append(data)
+
+
+def host(url: str) -> str:
+    h = urllib.parse.urlsplit(url).netloc.lower().split(":")[0]
+    return h[4:] if h.startswith("www.") else h
+
+
+def norm_url(url: str) -> str:
+    parts = urllib.parse.urlsplit(url)
+    return host(url) + parts.path.rstrip("/").lower()
+
+
+def read_page(url: str, timeout: int = 12) -> dict | None:
+    """Paragraph text and outbound links to OTHER sites from one article page; None if unreadable.
+    The text is used only to decide whether the article is about the claim; it is never stored."""
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (propagraph research; link check)"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            if "html" not in (r.headers.get("Content-Type") or ""):
+                return None
+            html = r.read(2_000_000).decode("utf-8", "replace")
+    except Exception:
+        return None
+    parser = _Links()
+    try:
+        parser.feed(html)
+    except Exception:
+        pass
+    own, out = host(url), []
+    for href in parser.hrefs:
+        absu = urllib.parse.urljoin(url, href.strip())
+        if not absu.startswith(("http://", "https://")):
+            continue
+        h = host(absu)
+        if not h or h == own or h.endswith("." + own) or own.endswith("." + h) or SKIP_LINK_DOMAINS.search(h):
+            continue
+        out.append(absu)
+    return {"links": sorted(set(out)), "text": " ".join(parser.text)}
+
+
+def fetch_pages(urls: list[str], workers: int = 8) -> dict:
+    with ThreadPoolExecutor(workers) as pool:
+        return dict(zip(urls, pool.map(read_page, urls)))
+
+
+def link_rows(data: dict, links: dict) -> dict:
+    """Turn raw outbound links into CITES (to articles in the set) and LINKS_TO (to other outlets) rows."""
+    by_url = {norm_url(r["url"]): r["id"] for r in data["posts"] + data["factchecks"]}
+    cites, links_to, checked = [], {}, []
+    for p in data["posts"]:
+        found = links.get(p["url"])
+        if found is None:
+            continue
+        checked.append(p["id"])
+        for u in found:
+            target = by_url.get(norm_url(u))
+            if target and target != p["id"]:
+                cites.append({"from": p["id"], "to": target})
+                continue
+            d = host(u)
+            key = (p["id"], d)
+            links_to.setdefault(key, {"from": p["id"], "domain": d, "links": 0,
+                                      "type": "factcheck" if d in FACTCHECK_DOMAINS or any(
+                                          d.endswith("." + f) for f in FACTCHECK_DOMAINS) else "linked"})
+            links_to[key]["links"] += 1
+    return {"checked": checked, "cites": cites, "links_to": list(links_to.values())}
 
 
 def slugify(text: str) -> str:
@@ -166,14 +308,21 @@ def gdelt_query(claim: str, lang: str | None = None) -> str:
     return q + (f" sourcelang:{lang}" if lang else "")
 
 
-def shape(articles: list, claim: str = "") -> dict:
+def shape(articles: list, claim: str = "", pages: dict | None = None, allow: set | None = None) -> dict:
+    """Keep articles about the claim: decided from the article's paragraph text when the page could be
+    read (pages), else from its headline. `allow` replays a saved decision (a set of URLs)."""
     posts, fcs, sources, seen = [], [], {}, set()
     words = claim_words(claim)
     for i, a in enumerate(articles):
         if not a.get("url") or a["url"] in seen:
             continue
-        if words and not on_topic(a.get("title"), words):
-            continue
+        if allow is not None:
+            if a["url"] not in allow:
+                continue
+        elif words:
+            page = (pages or {}).get(a["url"])
+            if not on_topic((a.get("title") or "") + " " + (page["text"] if page else ""), words):
+                continue
         seen.add(a["url"])
         fc = is_factcheck(a)
         dom = (a.get("domain") or "unknown").lower()
@@ -190,17 +339,28 @@ def shape(articles: list, claim: str = "") -> dict:
     return {"sources": list(sources.values()), "posts": posts, "factchecks": fcs}
 
 
-def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.6, articles: list | None = None,
-               lang: str | None = None) -> Path:
+def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.8, articles: list | None = None,
+               lang: str | None = None, read_pages: bool = True, links: dict | None = None) -> Path:
     LIVE_DIR.mkdir(exist_ok=True)
     slug = slugify(query + (" " + lang if lang else ""))
     raw = articles if articles is not None else fetch_gdelt(gdelt_query(query, lang), timespan)
+    if links is not None:          # links given (tests, replays): no page reads, headline decides
+        pages = {u: {"links": l, "text": ""} for u, l in links.items() if l is not None}
+    elif read_pages:
+        pages = {u: v for u, v in fetch_pages(sorted({a["url"] for a in raw if a.get("url")})[:250]).items() if v}
+    else:
+        pages = {}
+    data = shape(raw, query, pages)
+    if not data["posts"]:
+        raise ValueError(f"GDELT returned {len(raw)} articles, but none is about the claim (checked "
+                         f"{len(pages)} article pages and every headline). Try other key words or a longer timespan.")
+    links = {u: v["links"] for u, v in pages.items()}
+    derived = link_rows(data, links)
+    kept = [p["url"] for p in data["posts"] + data["factchecks"]]
     (LIVE_DIR / f"{slug}.json").write_text(json.dumps(
         {"claim": query, "lang": lang, "timespan": timespan, "fetched": time.strftime("%Y-%m-%dT%H:%M:%S"),
-         "articles": raw}, ensure_ascii=False, indent=1), encoding="utf-8")
-    data = shape(raw, query)
-    if not data["posts"]:
-        raise ValueError(f"GDELT returned {len(raw)} articles, but no headline mentions the claim. Try other key words or a longer timespan.")
+         "pages_read": len(pages), "on_topic": kept, "articles": raw, "derived": derived},
+        ensure_ascii=False, indent=1), encoding="utf-8")
     path = LIVE_DIR / f"{slug}.rl"
     if path.exists():
         path.unlink()
@@ -214,6 +374,9 @@ def build_live(query: str, timespan: str = "4weeks", threshold: float = 0.6, art
         db.execute(LIVE_LOADS["sources"], {"rows": data["sources"]}).consume()
         db.execute(LIVE_LOADS["posts"], {"rows": data["posts"]}).consume()
         db.execute(LIVE_LOADS["factchecks"], {"rows": data["factchecks"]}).consume()
+        db.execute(LIVE_LOADS["checked"], {"ids": derived["checked"]}).consume()
+        db.execute(LIVE_LOADS["cites"], {"rows": derived["cites"]}).consume()
+        db.execute(LIVE_LOADS["links_to"], {"rows": derived["links_to"]}).consume()
         db.execute(LIVE_LOADS["echoes"], {"threshold": threshold}).consume()
         db.commit()
     finally:
@@ -228,7 +391,11 @@ def report(path: Path) -> dict:
                "first_seen": db.execute(LIVE_CYPHER["live_first_seen"]).data(),
                "chain": db.execute(LIVE_CYPHER["live_chain"], {"post_id": None}).data(),
                "gaps": db.execute(LIVE_CYPHER["live_gaps"]).data(),
-               "daily": db.execute(LIVE_CYPHER["live_daily"]).data()}
+               "daily": db.execute(LIVE_CYPHER["live_daily"]).data(),
+               "cited_sources": db.execute(LIVE_CYPHER["live_cited_sources"]).data(),
+               "citations": db.execute(LIVE_CYPHER["live_citations"]).data(),
+               "link_coverage": db.execute(LIVE_CYPHER["live_link_coverage"]).data()[0],
+               "syndication": db.execute(LIVE_CYPHER["live_syndication"]).data()}
     finally:
         db.close()
     out["summary"] = out["summary"][0] if out["summary"] else None
