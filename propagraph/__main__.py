@@ -8,6 +8,8 @@
     python -m propagraph rings                 accounts that boost several narratives within minutes
     python -m propagraph cypher "MATCH ..."    run any read-only Cypher against the store
     python -m propagraph web                   open the browser view (Relate running as WebAssembly)
+    python -m propagraph live "claim" --lang english   real news coverage from GDELT, into live/<claim>.rl
+    python -m propagraph live "election fraud" --lang english --saved   replay a saved live check offline
 
 Add --json to any query command for machine-readable output.
 """
@@ -99,6 +101,36 @@ def show_rings(res):
     print()
 
 
+def show_live(res):
+    s = res["summary"]
+    first = s["first_seen"][:16].replace("T", " ")
+    print()
+    print(bold(f"Live desk: \"{s['claim']}\" in {s['articles']} headlines from {s['outlets']} outlets in "
+               f"{s['countries']} countries, first seen {first}. Fact-checks found: {s['fact_checks']}."))
+    print()
+    print(dim("  First seen (GDELT's first sighting of each article):"))
+    for r in res["first_seen"][:6]:
+        when = r["published"][:16].replace("T", " ")
+        print(f"  {when}  {r['outlet']:<28} {(r['country'] or ''):<16} {r['title'][:60]}")
+    if len(res["chain"]) > 1:
+        print()
+        print(dim("  Near-duplicate headlines (wording 0.6+ similar within 72 hours; inferred, not confirmed citations):"))
+        for r in reversed(res["chain"]):
+            sim = (f"  similarity {r['similarity_to_previous']}" if r["similarity_to_previous"] is not None
+                   else col("  EARLIEST", "31;1"))
+            when = r["published"][:16].replace("T", " ")
+            print(f"  hop {r['hop']}  {when}  {r['outlet']:<28}{dim(sim)}")
+            print(dim(f"         {r['title'][:84]}"))
+    print()
+    print(dim("  Countries where the claim ran, and whether a fact-check was published there:"))
+    for r in res["gaps"]:
+        state = col("fact-check published", "32") if r["fact_check_published"] else col("no fact-check found", "31")
+        print(f"  {r['country'] or 'Unknown':<24} {r['articles']:>3} articles  {state}")
+    print()
+    print(dim(f"  Saved to {res['store']}"))
+    print()
+
+
 def show_rows(rows):
     for r in rows:
         print("  " + "  ".join(f"{dim(k)}={v}" for k, v in r.items()))
@@ -125,6 +157,11 @@ def main(argv=None):
     p = sub.add_parser("cypher", help="run a read-only Cypher query")
     p.add_argument("query")
     sub.add_parser("export-web", help="write web/graph.json and web/queries.json from the store")
+    p = sub.add_parser("live", help="check real news coverage of a claim via GDELT")
+    p.add_argument("claim")
+    p.add_argument("--lang", default=None, help="GDELT source language, e.g. english or indonesian")
+    p.add_argument("--timespan", default="4weeks", help="GDELT timespan, e.g. 1week, 4weeks")
+    p.add_argument("--saved", action="store_true", help="show the saved live/<claim>.rl instead of asking GDELT")
     p = sub.add_parser("web", help="serve the browser view")
     p.add_argument("--port", type=int, default=8077)
     a = ap.parse_args(argv)
@@ -139,6 +176,23 @@ def main(argv=None):
     if a.cmd == "export-web":
         from .export import export_web
         print(export_web(a.store))
+        return
+    if a.cmd == "live":
+        from .live import build_live, report
+        try:
+            if a.saved:
+                from .live import LIVE_DIR, slugify
+                path = LIVE_DIR / f"{slugify(a.claim + (' ' + a.lang if a.lang else ''))}.rl"
+                if not path.exists():
+                    sys.exit(f"No saved check at {path}. Saved: {', '.join(f.stem for f in LIVE_DIR.glob('*.rl'))}")
+                res = report(path)
+            else:
+                res = report(build_live(a.claim, a.timespan, lang=a.lang))
+        except Exception as e:  # network, throttling or no on-topic coverage
+            sys.exit(f"Live check failed: {e}")
+        print(json.dumps(res, indent=2, default=str) if a.json else "", end="")
+        if not a.json:
+            show_live(res)
         return
     if a.cmd == "web":
         from .webserver import serve

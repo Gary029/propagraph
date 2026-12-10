@@ -129,6 +129,7 @@ The web view is laid out as a newspaper, The Propagraph, with six sections:
 | Corrections | Which communities never saw the fact-check |
 | The Amplifiers | The accounts that boost every narrative within minutes |
 | Archive Room | A live Cypher console over the whole graph |
+| Live Desk | Real coverage of any claim from GDELT, loaded into a second Relate graph in the page |
 
 Every section shows the Cypher that produced it. The 3D plate uses [3d-force-graph](https://github.com/vasturiano/3d-force-graph) (MIT), vendored in `web/vendor/`.
 
@@ -136,10 +137,35 @@ Every section shows the Cypher that produced it. The 3D plate uses [3d-force-gra
 
 ![Corrections: 3 of 8 communities never saw the fact-check](docs/gaps.jpg)
 
+**Live mode: real news coverage from GDELT**
+
+The Veridia demo is fictional on purpose. Live mode checks a claim against real coverage from
+[GDELT](https://www.gdeltproject.org/), a free global news index, and loads it into its own Relate store:
+
+```bash
+python -m propagraph live "vaccine autism" --lang english
+```
+
+It reports when GDELT first saw the claim and in which outlets, **near-duplicate headlines** (copied or syndicated wording), and the countries where the
+claim ran but no fact-check was found. The same pipeline runs in the browser's **Live Desk** section.
+
+Be clear about what it can and cannot show:
+
+- GDELT returns headlines, outlets, countries and the time it first saw each article. It does not return article text
+  or links between articles, so live mode cannot see real citations.
+- `LIKELY_ECHOES` links are inferred by one Cypher query: each headline points to the most similar earlier headline in
+  the same language within 72 hours, if the wording is at least 0.6 similar. That catches syndicated or copied
+  headlines; it is not proof that any outlet copied another.
+- Fact-checks are recognised by domain (PolitiFact, Snopes, AFP Fact Check, TurnBackHoax, Cek Fakta and others) or by
+  words such as "fact check" and "hoaks" in the headline or URL.
+- GDELT throttles requests heavily, so a check can take a minute. Each run is saved to `live/<claim>.rl` and
+  `live/<claim>.json`; the browser's "Open the saved edition" button replays the latest one without the network.
+
 **AI agents over MCP**
 
-The repo ships an MCP server with seven read-only tools: `list_narratives`, `list_headlines`,
-`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings` and `run_cypher`.
+The repo ships an MCP server with eight tools: `list_narratives`, `list_headlines`,
+`trace_origin`, `match_text`, `debunk_gaps`, `amplifier_rings` and `run_cypher` read the demo store
+read-only, and `live_check` runs a live GDELT check.
 [`.mcp.json`](.mcp.json) registers it for Claude Code when you open the repo with the venv active:
 
 ```bash
@@ -156,6 +182,8 @@ Any other MCP client can run `python -m propagraph.mcp_server` over stdio.
 | [`propagraph/generate.py`](propagraph/generate.py) | Seeded generator for the fictional Veridia dataset (seed 42, fully reproducible) |
 | [`propagraph/store.py`](propagraph/store.py) | Schema, vector index and loader that writes `propagraph.rl` |
 | [`propagraph/queries.py`](propagraph/queries.py) | Every Cypher query, shared by the CLI, MCP server and web view |
+| [`propagraph/live.py`](propagraph/live.py) | Live mode: GDELT fetch, the live schema and the `LIKELY_ECHOES` inference query |
+| [`live/`](live/) | Saved live checks: one `.rl` Relate store and the raw GDELT response per claim |
 | [`web/graph.json`](web/graph.json) | Export of `propagraph.rl` for the browser (`python -m propagraph export-web`) |
 | [`web/vendor/relate/`](web/vendor/relate/) | Unmodified `@relate/relate-wasm` 1.6.0 (Apache-2.0), vendored for offline use |
 | [`web/vendor/3d-force-graph/`](web/vendor/3d-force-graph/) | Unmodified `3d-force-graph` 1.80.3 (MIT) for the 3D plate |

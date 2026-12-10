@@ -88,6 +88,15 @@ def run_cypher(query: str) -> list:
         db.close()
 
 
+@mcp.tool()
+def live_check(claim: str, lang: str = "english", timespan: str = "4weeks") -> dict:
+    """Check REAL news coverage of a claim via GDELT: first sightings, a likely echo chain
+    (inferred from timing and headline similarity, not confirmed citations), and countries
+    where no fact-check was found. GDELT throttles heavily; this can take a minute."""
+    from .live import build_live, report
+    return report(build_live(claim, timespan, lang=lang or None))
+
+
 def main():
     mcp.run()
 

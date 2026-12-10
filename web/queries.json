@@ -41,5 +41,51 @@
     "network_communities": "MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:SHARED]-(:Account)-[:MEMBER_OF]->(c:Community)\nRETURN c.id AS community, c.name AS name, p.id AS post, count(*) AS shares",
     "network_ring": "MATCH (a:Account)-[r:AMPLIFIED]->(p:Post)-[:EXPRESSES]->(n:Narrative {id: $narrative_id})\nWHERE r.minutes_after <= 10 AND NOT (a)-[:MEMBER_OF]->(:Community)\nRETURN a.id AS account, a.handle AS handle, p.id AS post",
     "stats": "MATCH (n) WITH labels(n)[0] AS label, count(*) AS c RETURN label, c ORDER BY label"
+  },
+  "live": {
+    "schema": [
+      "CREATE INDEX live_post_id IF NOT EXISTS FOR (p:Post) ON (p.id)",
+      "CREATE INDEX live_source_id IF NOT EXISTS FOR (s:Source) ON (s.id)",
+      "CREATE VECTOR INDEX post_embedding IF NOT EXISTS FOR (p:Post) ON (p.embedding) OPTIONS {indexConfig: {`vector.dimensions`: 256, `vector.similarity_function`: 'cosine'}}"
+    ],
+    "loads": {
+      "narrative": "CREATE (:Narrative {id: $id, summary: $summary, fetched: $fetched, timespan: $timespan})",
+      "sources": "UNWIND $rows AS r MERGE (s:Source {id: r.domain}) ON CREATE SET s.name = r.domain, s.type = r.type, s.country = r.country MERGE (c:Country {name: r.country}) MERGE (s)-[:IN_COUNTRY]->(c)",
+      "posts": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) CREATE (p:Post {id: r.id, title: r.title, url: r.url, published: datetime(r.published), language: r.language, embedding: vector(r.embedding, 256, FLOAT32)}) CREATE (s)-[:PUBLISHED]->(p) CREATE (p)-[:EXPRESSES]->(n)",
+      "factchecks": "UNWIND $rows AS r MATCH (s:Source {id: r.domain}), (n:Narrative) CREATE (f:FactCheck {id: r.id, title: r.title, url: r.url, published: datetime(r.published), language: r.language}) CREATE (s)-[:PUBLISHED]->(f) CREATE (f)-[:DEBUNKS]->(n)",
+      "echoes": "MATCH (p:Post), (q:Post)\nWHERE q.language = p.language AND q.published < p.published\n  AND q.published >= p.published - duration({hours: 72})\nWITH p, q, vector.similarity.cosine(p.embedding, q.embedding) AS sim\nWHERE sim >= $threshold\nWITH p, q, sim ORDER BY sim DESC\nWITH p, collect(q)[0] AS q, max(sim) AS sim\nCREATE (p)-[:LIKELY_ECHOES {similarity: round(sim, 3),\n        lag_hours: duration.inSeconds(q.published, p.published).seconds / 3600}]->(q)"
+    },
+    "cypher": {
+      "live_summary": "MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(s:Source)-[:IN_COUNTRY]->(c:Country)\nWITH n, count(DISTINCT p) AS articles, count(DISTINCT s) AS outlets, count(DISTINCT c) AS countries,\n     min(p.published) AS first_seen, max(p.published) AS last_seen\nOPTIONAL MATCH (f:FactCheck)-[:DEBUNKS]->(n)\nRETURN n.summary AS claim, articles, outlets, countries, toString(first_seen) AS first_seen,\n       toString(last_seen) AS last_seen, count(f) AS fact_checks",
+      "live_first_seen": "MATCH (s:Source)-[:PUBLISHED]->(p:Post)\nOPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)\nRETURN p.id AS id, p.title AS title, p.url AS url, toString(p.published) AS published,\n       s.name AS outlet, c.name AS country, p.language AS language\nORDER BY p.published LIMIT 10",
+      "live_chain": "MATCH (end:Post)\nWHERE NOT ()-[:LIKELY_ECHOES]->(end) OR end.id = $post_id\nWITH end ORDER BY CASE WHEN end.id = $post_id THEN 0 ELSE 1 END\nMATCH path = (end)-[:LIKELY_ECHOES]->*(root:Post)\nWHERE NOT (root)-[:LIKELY_ECHOES]->()\nWITH path ORDER BY CASE WHEN nodes(path)[0].id = $post_id THEN 0 ELSE 1 END, length(path) DESC LIMIT 1\nUNWIND range(0, length(path)) AS i\nWITH path, i, nodes(path)[i] AS p\nMATCH (s:Source)-[:PUBLISHED]->(p)\nRETURN length(path) - i AS hop, p.id AS post_id, p.title AS title, p.url AS url,\n       toString(p.published) AS published, s.name AS outlet, p.language AS language,\n       CASE WHEN i < length(path) THEN relationships(path)[i].similarity ELSE null END AS similarity_to_previous\nORDER BY hop",
+      "live_gaps": "MATCH (n:Narrative)<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(:Source)-[:IN_COUNTRY]->(c:Country)\nWITH n, c, count(DISTINCT p) AS articles\nOPTIONAL MATCH (c)<-[:IN_COUNTRY]-(:Source)-[:PUBLISHED]->(f:FactCheck)-[:DEBUNKS]->(n)\nWITH c, articles, count(DISTINCT f) AS fact_checks\nRETURN c.name AS country, articles, fact_checks, fact_checks > 0 AS fact_check_published\nORDER BY fact_check_published, articles DESC",
+      "live_daily": "MATCH (s:Source)-[:PUBLISHED]->(p:Post)\nWITH date(p.published) AS day, count(p) AS articles, count(DISTINCT s) AS outlets\nRETURN toString(day) AS day, articles, outlets ORDER BY day"
+    },
+    "factcheck_domains": [
+      "africacheck.org",
+      "altnews.in",
+      "boomlive.in",
+      "cekfakta.com",
+      "checkyourfact.com",
+      "correctiv.org",
+      "factcheck.afp.com",
+      "factcheck.org",
+      "factly.in",
+      "faktisk.no",
+      "fullfact.org",
+      "healthfeedback.org",
+      "leadstories.com",
+      "logically.ai",
+      "maldita.es",
+      "misbar.com",
+      "newschecker.in",
+      "newtral.es",
+      "politifact.com",
+      "sciencefeedback.co",
+      "snopes.com",
+      "turnbackhoax.id",
+      "vishvasnews.com"
+    ]
   }
 }

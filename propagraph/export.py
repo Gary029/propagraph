@@ -55,8 +55,16 @@ def export_web(store=DEFAULT_STORE) -> str:
     WEB.mkdir(exist_ok=True)
     (WEB / "graph.json").write_text(json.dumps({"nodes": nodes, "rels": rels}, separators=(",", ":")),
                                     encoding="utf-8")
+    from .live import FACTCHECK_DOMAINS, LIVE_CYPHER, LIVE_LOADS, LIVE_SCHEMA
     loads = {"schema": SCHEMA, "nodes": NODE_LOADS, "rels": REL_LOADS}
-    (WEB / "queries.json").write_text(json.dumps({"loads": loads, "cypher": CYPHER}, indent=2), encoding="utf-8")
+    live = {"schema": LIVE_SCHEMA, "loads": LIVE_LOADS, "cypher": LIVE_CYPHER,
+            "factcheck_domains": sorted(FACTCHECK_DOMAINS)}
+    (WEB / "queries.json").write_text(json.dumps({"loads": loads, "cypher": CYPHER, "live": live}, indent=2),
+                                      encoding="utf-8")
+    from .live import LIVE_DIR
+    samples = sorted(LIVE_DIR.glob("*.json"), key=lambda f: f.stat().st_mtime) if LIVE_DIR.exists() else []
+    if samples:
+        (WEB / "live-sample.json").write_text(samples[-1].read_text(encoding="utf-8"), encoding="utf-8")
     n = sum(len(v) for v in nodes.values())
     m = sum(len(v) for v in rels.values())
     return f"Wrote web/graph.json ({n} nodes, {m} relationships) and web/queries.json"

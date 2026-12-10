@@ -37,6 +37,7 @@
     <button role="tab" data-tab="gaps" aria-selected="false">Corrections</button>
     <button role="tab" data-tab="rings" aria-selected="false">The Amplifiers</button>
     <button role="tab" data-tab="cypher" aria-selected="false">Archive Room</button>
+    <button role="tab" data-tab="live" aria-selected="false">Live Desk</button>
   </nav>
   <p id="status" class="pressline">Starting the presses: loading Relate (WebAssembly)&hellip;</p>
 
@@ -113,6 +114,34 @@ RETURN s.type AS source_type, count(DISTINCT p) AS posts, count(DISTINCT n) AS n
 ORDER BY posts DESC</textarea>
       <div class="assign"><button class="btn" id="run-cypher">Run</button></div>
       <div id="cypher-out"></div>
+    </section>
+    <section id="tab-live" class="panel" hidden>
+      <p class="kicker">Live Desk &middot; real coverage from the GDELT news archive</p>
+      <h2 class="headline">Check the Wires</h2>
+      <p class="deck">Type a claim. The desk asks GDELT, a free global news index, for headlines that mention it, loads them into a second Relate graph in this tab, and runs the same kind of queries as the rest of the paper.</p>
+      <div class="letter">
+        <label for="live-claim">The claim</label>
+        <textarea id="live-claim" rows="2">vaccine autism</textarea>
+        <div class="assign">
+          <label for="live-lang">Language</label>
+          <select id="live-lang" class="narrow">
+            <option value="english">English</option><option value="indonesian">Indonesian</option>
+            <option value="spanish">Spanish</option><option value="french">French</option><option value="">Any</option>
+          </select>
+          <label for="live-span">Window</label>
+          <select id="live-span" class="narrow">
+            <option value="1week">1 week</option><option value="2weeks">2 weeks</option><option value="4weeks" selected>4 weeks</option>
+          </select>
+          <button class="btn" id="run-live">Check the wires</button>
+          <button class="btn btn-ghost" id="run-live-sample">Open the saved edition</button>
+        </div>
+      </div>
+      <div class="box warn">
+        <p class="kicker">Read this first</p>
+        <p>These are real outlets. GDELT gives headlines and the time it first saw each one, not article text or links. The near-duplicate links below are inferred from headline wording and timing; they do not show that any outlet copied another. GDELT limits requests heavily, so a check can take a minute.</p>
+      </div>
+      <p id="live-status" class="pressline"></p>
+      <div id="live-out"></div>
     </section>
   </main>
 

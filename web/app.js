@@ -4,7 +4,7 @@ import init, { RelateDb } from "./vendor/relate/relate.js";
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-let db, Q;
+let db, Q, QL;
 
 // ---- embedder: identical to propagraph/embed.py ----
 const DIM = 256;
@@ -57,6 +57,7 @@ async function boot() {
   db = new RelateDb();
   const [graph, queries] = await Promise.all([fetch("graph.json").then((r) => r.json()), fetch("queries.json").then((r) => r.json())]);
   Q = queries.cypher;
+  QL = queries.live;
   for (const s of queries.loads.schema) run(s);
   db.begin();
   for (const [key, stmt] of Object.entries(queries.loads.nodes)) run(stmt, { rows: graph.nodes[key] });
@@ -290,6 +291,113 @@ function doCypher() {
   } catch (e) { fail(out, e); }
 }
 
+// ---- Live Desk: real coverage from GDELT, loaded into a second Relate graph ----
+const FC_WORDS = /fact[- ]?check|debunk|\bhoax|\bhoaks|cek fakta|false claim|misleading|no evidence|fake news|bulo|verificaci/i;
+const claimWords = (q) => new Set(tokens(q.toLowerCase().replace(/[a-z0-9]+:\S+/g, " ")));
+function gdeltQuery(claim, lang) {
+  const words = [...claimWords(claim)].sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 3);
+  return (words.length ? [`repeat2:"${words[0]}"`, ...words.slice(1)].join(" ") : claim) + (lang ? ` sourcelang:${lang}` : "");
+}
+const gdeltTime = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}`;
+function isFactCheck(a) {
+  const dom = (a.domain || "").toLowerCase();
+  return QL.factcheck_domains.some((d) => dom === d || dom.endsWith("." + d)) || FC_WORDS.test(a.title || "") || /fact-?check|cek-fakta|hoaks/i.test(a.url || "");
+}
+function shapeLive(articles, claim) {
+  const words = claimWords(claim), posts = [], fcs = [], sources = new Map(), seen = new Set();
+  articles.forEach((a, i) => {
+    if (!a.url || seen.has(a.url)) return;
+    const stems = new Set(tokens(a.title || "").map((t) => t.slice(0, 5)));
+    if (words.size && [...words].filter((w) => stems.has(w.slice(0, 5))).length < Math.min(2, words.size)) return;
+    seen.add(a.url);
+    const fc = isFactCheck(a), dom = (a.domain || "unknown").toLowerCase();
+    if (!sources.has(dom)) sources.set(dom, { domain: dom, type: fc ? "factcheck" : "outlet", country: a.sourcecountry || "Unknown" });
+    const row = { id: "art-" + String(i + 1).padStart(3, "0"), title: (a.title || "").trim(), url: a.url,
+      published: gdeltTime(a.seendate), language: a.language || "Unknown", domain: dom };
+    if (fc) fcs.push(row); else posts.push({ ...row, embedding: embed(row.title) });
+  });
+  return { sources: [...sources.values()], posts, factchecks: fcs };
+}
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fetchGdelt(query, timespan) {
+  const url = "https://api.gdeltproject.org/api/v2/doc/doc?" + new URLSearchParams({ query, mode: "ArtList", maxrecords: "250", format: "json", sort: "DateAsc", timespan });
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let res = null;
+    try { res = await fetch(url); } catch { res = null; }
+    if (res && res.ok) {
+      const body = await res.text();
+      if (!body.trim().startsWith("{")) throw new Error("GDELT: " + body.trim().slice(0, 160));
+      return JSON.parse(body).articles || [];
+    }
+    const wait = 20 + 15 * attempt;
+    for (let s = wait; s > 0; s--) { $("#live-status").textContent = `GDELT asked us to slow down. Trying again in ${s} seconds (attempt ${attempt + 2} of 5)...`; await pause(1000); }
+  }
+  throw new Error("GDELT is refusing requests right now. Try again in a few minutes, or open the saved edition.");
+}
+
+function renderLive(claim, data) {
+  const ldb = new RelateDb();
+  const lrun = (q, p = null) => { const r = JSON.parse(ldb.execute(q, p ? JSON.stringify(p) : null)); if (r.error) throw new Error(r.error); return r.rows; };
+  for (const s of QL.schema) lrun(s);
+  ldb.begin();
+  lrun(QL.loads.narrative, { id: "live", summary: claim, fetched: new Date().toISOString(), timespan: "" });
+  lrun(QL.loads.sources, { rows: data.sources });
+  lrun(QL.loads.posts, { rows: data.posts });
+  lrun(QL.loads.factchecks, { rows: data.factchecks });
+  lrun(QL.loads.echoes, { threshold: 0.6 });
+  ldb.commit();
+  const s = lrun(QL.cypher.live_summary)[0];
+  const first = lrun(QL.cypher.live_first_seen);
+  const chain = lrun(QL.cypher.live_chain, { post_id: null });
+  const gaps = lrun(QL.cypher.live_gaps);
+  const daily = lrun(QL.cypher.live_daily);
+  const miss = gaps.filter((g) => !g.fact_check_published);
+  const days = Math.max(1, Math.round((Date.parse(s.last_seen) - Date.parse(s.first_seen)) / 864e5));
+  let h = `<p class="kicker">Wire check</p>`;
+  h += `<h2 class="headline small">"${esc(claim)}" Ran in ${cap(word(s.articles))} Headline${s.articles === 1 ? "" : "s"} Across ${cap(word(s.countries))} ${s.countries === 1 ? "Country" : "Countries"} in ${cap(word(days))} Day${days === 1 ? "" : "s"}</h2>`;
+  h += `<p class="deck">${s.outlets} outlets carried it. GDELT first saw it on ${esc(longDate(s.first_seen))}. The desk found ${word(s.fact_checks)} fact-check${s.fact_checks === 1 ? "" : "s"}${miss.length ? `, and none was published in ${word(miss.length)} of the countries where the claim ran` : ""}.</p>`;
+  const maxD = Math.max(...daily.map((d) => d.articles));
+  h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
+  h += `<p class="route-caption">Headlines per day, ${esc(longDate(daily[0].day + "T00:00:00"))} to ${esc(longDate(daily[daily.length - 1].day + "T00:00:00"))}.</p>`;
+  h += `<div class="columns">`;
+  h += `<p class="dropcap">The first headline GDELT found came from ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}. The earliest ten are listed here as the wire printed them, each linked to its source.</p>`;
+  first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
+  h += `</div>`;
+  if (chain.length > 1) {
+    h += `<h3 class="headline small">Near-Duplicate Headlines</h3><p class="deck">Each step links a headline to an earlier one in the same language, within 72 hours, whose wording is at least 0.6 similar: the sign of syndicated or copied copy. Inferred from wording, not proven.</p>`;
+    h += `<table><thead><tr><th>Step</th><th>Seen</th><th>Outlet</th><th>Headline</th><th class="num">Similarity</th></tr></thead><tbody>`;
+    [...chain].reverse().forEach((r) => { h += `<tr><td>${r.hop === 0 ? "Earliest" : r.hop}</td><td>${esc(longDate(r.published))}</td><td>${esc(r.outlet)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></td><td class="num">${r.similarity_to_previous ?? ""}</td></tr>`; });
+    h += `</tbody></table>`;
+  }
+  h += `<h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
+  gaps.forEach((g) => { h += `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} headline${g.articles === 1 ? "" : "s"}</span></div>`; });
+  return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
+}
+
+async function doLive(sample = false) {
+  const out = $("#live-out"), status = $("#live-status");
+  out.innerHTML = "";
+  try {
+    let claim, articles;
+    if (sample) {
+      const res = await fetch("live-sample.json", { cache: "reload" });
+      if (!res.ok) throw new Error("No saved edition yet. Run: python -m propagraph live \"your claim\"");
+      const saved = await res.json();
+      claim = saved.claim; articles = saved.articles;
+      status.textContent = `Saved edition: "${claim}", fetched from GDELT on ${longDate(saved.fetched)}.`;
+    } else {
+      claim = $("#live-claim").value.trim();
+      if (!claim) return;
+      status.textContent = "Asking GDELT...";
+      articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
+      status.textContent = `GDELT returned ${articles.length} articles.`;
+    }
+    const data = shapeLive(articles, claim);
+    if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. Try other key words or a longer window.`);
+    out.innerHTML = renderLive(claim, data);
+  } catch (e) { status.textContent = ""; fail(out, e); }
+}
+
 // ---- wiring ----
 const firstRun = { gaps: doGaps, rings: doRings, match: doMatch, network: doNetwork };
 document.querySelectorAll(".sections button").forEach((b) => b.addEventListener("click", () => {
@@ -308,4 +416,6 @@ $("#narrative").addEventListener("change", doGaps);
 $("#net-narrative").addEventListener("change", doNetwork);
 $("#net-ring").addEventListener("change", doNetwork);
 $("#run-cypher").addEventListener("click", doCypher);
+$("#run-live").addEventListener("click", () => doLive(false));
+$("#run-live-sample").addEventListener("click", () => doLive(true));
 boot().catch((e) => { const s = $("#status"); s.textContent = "The presses stopped: " + e.message; s.classList.add("err"); });

@@ -131,6 +131,14 @@ td { border-bottom: 1px dotted var(--faint); padding: 8px 10px 8px 0; vertical-a
 .net-caption { min-height: 48px; font: italic 15px/1.5 var(--body); border-left: 3px solid var(--rule); padding: 4px 0 4px 12px; margin: 0 0 16px; }
 .scene-tooltip { font: 13px/1.4 var(--label) !important; background: var(--ink) !important; color: var(--paper) !important; padding: 6px 8px !important; border-radius: 0 !important; }
 
+/* Live desk */
+select.narrow { flex: 0 1 160px; }
+.box.warn { margin: 0 4px 16px; }
+.daily { display: flex; align-items: flex-end; gap: 2px; height: 64px; border-bottom: 1px solid var(--rule); margin: 8px 0 6px; }
+.daily span { flex: 1; background: var(--ink); min-width: 3px; }
+.quote a { color: var(--ink); text-decoration-color: var(--faint); }
+.quote a:hover { text-decoration-color: var(--ink); }
+
 /* Cypher drawer */
 details.query { margin: 24px 0 0; border-top: 1px solid var(--rule); padding-top: 10px; }
 details.query summary { font: 800 11px/1.3 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); cursor: pointer; }
