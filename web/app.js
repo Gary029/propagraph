@@ -531,7 +531,8 @@ let API = null;
 async function findApi() {
   const remote = document.querySelector('meta[name="propagraph-api"]')?.content || "";
   for (const base of ["", remote]) {
-    if (base === null || (base === "" && location.protocol === "file:")) continue;
+    // a static host (GitHub Pages, file://) has no API of its own: go straight to the Cloud Run one
+    if (base === "" && (location.protocol === "file:" || location.hostname.endsWith("github.io"))) continue;
     try {
       const r = await fetch(`${base}/api/health`, { cache: "no-store" });
       if (r.ok && (await r.json()).ok) { API = base; document.querySelectorAll(".online-only").forEach((e) => { e.hidden = false; }); return; }
