@@ -120,24 +120,50 @@ export function flatSheet(kind, accent, w, label = null, stock = null, post = nu
   return g;
 }
 
-/** Open a sheet: lift it and tilt it up toward the viewer, like a newspaper picked up off the table.
- *  open=false lays it back down. Animated over ~450 ms; instant with reduced motion. */
-export function lift(group, open) {
+/** Move a sheet between its states: "rest" on the table, "hover" lifted a little, "open" lifted and tilted
+ *  up toward the viewer like a newspaper picked up off the table. Eased over ~450 ms; instant with reduced motion. */
+const POSE = { rest: { y: 0, rx: 0, s: 1 }, hover: { y: 0.18, rx: 0.12, s: 1.06 }, open: { y: 0.9, rx: 1.05, s: 1.35 } };
+export function pose(group, state, dur = 450) {
   const m = group?.userData?.sheet;
   if (!m) return;
-  const to = open ? { y: group.userData.h * 0.9, rx: 1.05, s: 1.35 } : { y: 0, rx: 0, s: 1 };
-  const from = { y: m.position.y, rx: m.rotation.x, s: m.scale.x };
+  const h = group.userData.h, p = POSE[state];
+  const to = { y: p.y * h, rx: p.rx, s: p.s };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) { m.position.y = to.y; m.rotation.x = to.rx; m.scale.setScalar(to.s); return; }
-  const t0 = performance.now(), dur = 450;
+  const from = { y: m.position.y, rx: m.rotation.x, s: m.scale.x }, t0 = performance.now();
   cancelAnimationFrame(m.userData.anim || 0);
   const step = (now) => {
-    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);   // ease-out
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);   // ease-out cubic
     m.position.y = from.y + (to.y - from.y) * e;
     m.rotation.x = from.rx + (to.rx - from.rx) * e;
     m.scale.setScalar(from.s + (to.s - from.s) * e);
     if (k < 1) m.userData.anim = requestAnimationFrame(step);
   };
   m.userData.anim = requestAnimationFrame(step);
+}
+export const lift = (group, open) => pose(group, open ? "open" : "rest");
+
+/** Sheets settle onto the table one after another, in the order given (date order): each drops from above
+ *  with a slight turn and lands with an ease-out. The whole entrance stays under ~1.6 s however many sheets. */
+export function dropIn(groups) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const gap = Math.min(40, 1100 / Math.max(1, groups.length)), dur = 520, t0 = performance.now();
+  const items = groups.map((g, i) => ({ m: g?.userData?.sheet, delay: i * gap })).filter((x) => x.m);
+  items.forEach(({ m }) => { m.position.y = 26; m.rotation.z = 0.35; m.scale.setScalar(0.85); m.visible = false; });
+  const step = (now) => {
+    let busy = false;
+    items.forEach((it) => {
+      const k = (now - t0 - it.delay) / dur;
+      if (k < 0) { busy = true; return; }
+      const c = Math.min(1, k), e = 1 - Math.pow(1 - c, 3);
+      it.m.visible = true;
+      it.m.position.y = 26 * (1 - e);
+      it.m.rotation.z = 0.35 * (1 - e);
+      it.m.scale.setScalar(0.85 + 0.15 * e);
+      if (c < 1) busy = true;
+    });
+    if (busy) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 
 /** Card that always faces the viewer (network view); printed with the post when one is given. */

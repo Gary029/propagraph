@@ -4,6 +4,7 @@ import init, { RelateDb } from "./vendor/relate/relate.js";
 import { embed, tokens, STOP_WORDS } from "./embed.js";
 import { esc, safeUrl } from "./safe.js";
 import { gdeltQuery } from "./query.js";
+import { swapHTML, subtleNumber } from "./motion.js";
 
 const $ = (s) => document.querySelector(s);
 let db, Q, QL;
@@ -21,7 +22,7 @@ const queryBlock = (cypher) => `<div class="t-acc" data-open="false"><button cla
 // ---- motion helpers (transitions.dev patterns) ----
 // Texts reveal: the story's blocks rise in one after another.
 function reveal(out) {
-  const blocks = out.querySelectorAll(":scope > *:not(.t-acc), :scope > .columns > *");
+  const blocks = out.querySelectorAll(":scope > *:not(.t-acc), :scope > .columns > *, :scope > .figures > div");
   blocks.forEach((b, i) => { b.classList.add("t-stagger-line"); b.style.setProperty("--i", Math.min(i, 14)); });
   out.classList.add("t-stagger");
   out.classList.remove("is-shown");
@@ -141,9 +142,9 @@ const currentTab = () => document.querySelector('[role="tab"][aria-selected="tru
 function storyBar() {
   const h = heads[$("#headline").selectedIndex], t = currentTab(), i = FLOW.findIndex((f) => f.tab === t);
   const story = h ? `Investigating <b>${esc(h.source)}</b>: &ldquo;${esc(h.title)}&rdquo;` : "";
-  $("#storybar").innerHTML = t === "live" ? `<span class="step">Step 6 of 6 &middot; ${FLOW[5].q}</span> Real news, outside the Veridia story`
+  swapHTML($("#storybar"), t === "live" ? `<span class="step">Step 6 of 6 &middot; ${FLOW[5].q}</span> Real news, outside the Veridia story`
     : t === "cypher" ? `<span class="step">Your own question</span> The whole graph, in Cypher`
-    : `<span class="step">Step ${i + 1} of 6 &middot; ${FLOW[i].q}</span> ${story}`;
+    : `<span class="step">Step ${i + 1} of 6 &middot; ${FLOW[i].q}</span> ${story}`);
 }
 // "Next question" at the end of every step
 function addNextLinks() {
@@ -152,8 +153,8 @@ function addNextLinks() {
     const el = document.createElement("nav");
     el.className = "next-q"; el.setAttribute("aria-label", "Next question");
     el.innerHTML = next
-      ? `<span>Next question</span><button class="btn" data-go="${next.tab}">${next.q} &rarr; ${TAB_NAME[next.tab]}</button>`
-      : `<span>End of the investigation</span><button class="btn btn-ghost" data-go="cypher">Ask your own question &rarr; ${TAB_NAME.cypher}</button><button class="btn btn-ghost" data-go="trace">Back to the Front Page</button>`;
+      ? `<span>Next question</span><button class="btn t-learn" data-go="${next.tab}">${next.q} &middot; ${TAB_NAME[next.tab]}<span class="t-learn-chevron"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"/><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"/></svg></span></button>`
+      : `<span>End of the investigation</span><button class="btn btn-ghost t-learn" data-go="cypher">Ask your own question: ${TAB_NAME.cypher}<span class="t-learn-chevron"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"/><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"/></svg></span></button><button class="btn btn-ghost" data-go="trace">Back to the Front Page</button>`;
     panel.appendChild(el);
   });
   document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
@@ -164,7 +165,9 @@ function addNextLinks() {
 
 function followStory() {
   const id = $("#headline").value, i = $("#headline").selectedIndex, h = heads[i];
-  $("#headline-count").textContent = `${i + 1} of ${heads.length}`;
+  const cnt = $("#headline-count");
+  if (!cnt.querySelector(".pos")) cnt.innerHTML = `<span class="pos"></span> of ${heads.length}`;
+  subtleNumber(cnt.querySelector(".pos"), i + 1);
   $("#prev-headline").disabled = i <= 0;
   $("#next-headline").disabled = i >= heads.length - 1;
   try { localStorage.setItem("propagraph:headline", id); } catch {}
@@ -500,10 +503,14 @@ async function fetchGdelt(query, timespan) {
 // A report block: heavy rule, headline, one-line deck, body.
 const report = (title, deck, body) => `<section class="report"><h3 class="headline small">${title}</h3>${deck ? `<p class="deck">${deck}</p>` : ""}${body}</section>`;
 // A table that shows its first rows and folds the rest away.
+// "Show all": the accordion (transitions.dev 21), same as the Cypher drawers
+const more = (label, inner) => `<div class="t-acc more-acc" data-open="false"><button class="t-acc-head" aria-expanded="false">
+  <span class="t-acc-chevron"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
+  ${label}</button><div class="t-acc-panel"><div class="t-acc-panel-inner">${inner}</div></div></div>`;
 function foldTable(head, rows, show = 6) {
   const t = (rs) => `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${rs.join("")}</tbody></table></div>`;
   if (rows.length <= show + 2) return t(rows);
-  return t(rows.slice(0, show)) + `<details class="more"><summary>Show all ${rows.length}</summary>${t(rows.slice(show))}</details>`;
+  return t(rows.slice(0, show)) + more(`Show all ${rows.length}`, t(rows.slice(show)));
 }
 
 let spreadData = null, spreadTeardown = null;
@@ -615,7 +622,7 @@ function renderLive(claim, data, derived = null) {
   }
   h += `<section class="report"><h3 class="headline small">Where the Fact-Checks Were Missing</h3>`;
   const ledger = gaps.map((g) => `<div class="ledger-row"><span class="ledger-name">${esc(g.country || "Unknown")}</span><div class="ledger-bar"><span style="width:${(g.articles / Math.max(...gaps.map((x) => x.articles))) * 100}%"></span></div><span class="ledger-state ${g.fact_check_published ? "yes" : "no"}">${g.fact_check_published ? `${g.fact_checks} fact-check${g.fact_checks === 1 ? "" : "s"}` : "No fact-check found"} &middot; ${g.articles} article${g.articles === 1 ? "" : "s"}</span></div>`);
-  h += ledger.slice(0, 8).join("") + (ledger.length > 10 ? `<details class="more"><summary>Show all ${ledger.length} countries</summary>${ledger.slice(8).join("")}</details>` : ledger.slice(8).join(""));
+  h += ledger.slice(0, 8).join("") + (ledger.length > 10 ? more(`Show all ${ledger.length} countries`, ledger.slice(8).join("")) : ledger.slice(8).join(""));
   h += `</section>`;
   return h + queryBlock([QL.loads.echoes, QL.cypher.live_chain, QL.cypher.live_gaps].join("\n\n"));
 }

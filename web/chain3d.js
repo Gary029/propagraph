@@ -3,7 +3,8 @@
 // source), a pile is several posts on one day, a grey line is one post citing another, and the red thread is the
 // laundering chain with dots flowing from the origin towards the headline.
 import { esc } from "./safe.js";
-import { flatSheet, lift, table } from "./shapes3d.js";
+import { dropIn, flatSheet, lift, pose, table } from "./shapes3d.js";
+import { hideCard, showCard } from "./motion.js";
 
 const LANES = ["anonymous", "fringe", "influencer", "mainstream"];
 const LANE_NAME = { anonymous: "Anonymous", fringe: "Fringe sites", influencer: "Influencers", mainstream: "Mainstream news" };
@@ -71,6 +72,13 @@ export function chain3d(root, data, colors) {
   const top = table(tableW, tableD, span + 1);
   top.position.set((x0 - 30 + xEnd + 20) / 2, -1.2, 10);
   G.scene().add(top);
+  // entrance: the sheets settle onto the table in date order, once their 3D objects exist
+  let landed = false;
+  G.onEngineStop(() => {
+    if (landed) return;
+    landed = true;
+    dropIn(nodes.filter((n) => !n.guide).sort((a, b) => a.published.localeCompare(b.published)).map((n) => n.__threeObj));
+  });
 
   // a three-quarter view from above the table, far enough back to hold every day and every row
   // narrow screens need the camera further back to keep every row and day in view
@@ -114,7 +122,7 @@ export function chain3d(root, data, colors) {
     if (opened !== n) { lift(opened?.__threeObj, false); lift(n.__threeObj, true); opened = n; }
     const d = 70;
     G.cameraPosition({ x: n.fx + 10, y: n.fy + d, z: n.fz + d * 1.4 }, { x: n.fx, y: n.fy, z: n.fz }, reduceMotion() ? 0 : 1100);
-    card.innerHTML = describe(n); card.hidden = false;
+    showCard(card, describe(n));
   };
 
   let step = -1, timer = 0;
@@ -131,7 +139,13 @@ export function chain3d(root, data, colors) {
   on("play", play);
   on("prev", () => { stop(); go(step - 1); });
   on("next", () => { stop(); go(step + 1); });
-  on("reset", () => { stop(); step = -1; card.hidden = true; lift(opened?.__threeObj, false); opened = null; home(); });
+  on("reset", () => { stop(); step = -1; hideCard(card); lift(opened?.__threeObj, false); opened = null; home(); });
+  // hover: a sheet lifts a little under the pointer
+  G.onNodeHover((n, prev) => {
+    if (prev && !prev.guide && prev !== opened) pose(prev.__threeObj, "rest", 220);
+    if (n && !n.guide && n !== opened) pose(n.__threeObj, "hover", 220);
+    canvas.style.cursor = n && !n.guide ? "pointer" : "";
+  });
   G.onNodeClick((n) => { if (n.guide) return; stop(); if (n.onPath) step = n.hop; focus(n); });
   canvas.addEventListener("pointerdown", () => timer && stop());
   const onResize = () => G.width(canvas.clientWidth).height(canvas.clientHeight);

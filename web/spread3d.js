@@ -4,7 +4,8 @@
 // A dark line is a link one article makes to another (read from the page); a light line is a near-identical
 // headline (inferred, not proof); the red thread is the longest chain of copied headlines.
 import { esc, safeUrl } from "./safe.js";
-import { flatSheet, lift, table } from "./shapes3d.js";
+import { dropIn, flatSheet, lift, pose, table } from "./shapes3d.js";
+import { hideCard, showCard } from "./motion.js";
 
 const DAY_X = 30, ROW_Z = 46, STACK_Y = 1.6, MAX_ROWS = 7;
 // one paper per language, in order of how much of the coverage it carries
@@ -81,6 +82,13 @@ export function spread3d(root, data, colors) {
   const top = table(xEnd - x0 + 50, (rows.length - 1) * ROW_Z + 70, span + 1);
   top.position.set((x0 - 30 + xEnd + 20) / 2, -1.2, 0);
   G.scene().add(top);
+  // entrance: the sheets settle onto the table in date order, once their 3D objects exist
+  let landed = false;
+  G.onEngineStop(() => {
+    if (landed) return;
+    landed = true;
+    dropIn(nodes.filter((n) => !n.guide).sort((a, b) => a.published.localeCompare(b.published)).map((n) => n.__threeObj));
+  });
 
   const aspect = Math.max(0.5, canvas.clientWidth / Math.max(1, canvas.clientHeight));
   const far = Math.max(220, span * DAY_X * 0.7, rows.length * ROW_Z * 0.9) * Math.max(1, 1.7 / aspect);
@@ -125,7 +133,7 @@ export function spread3d(root, data, colors) {
   const focus = (n, i) => {
     if (opened !== n) { lift(opened?.__threeObj, false); lift(n.__threeObj, true); opened = n; }
     G.cameraPosition({ x: n.fx + 10, y: n.fy + 70, z: n.fz + 98 }, { x: n.fx, y: n.fy, z: n.fz }, reduceMotion() ? 0 : 1100);
-    card.innerHTML = describe(n, i); card.hidden = false;
+    showCard(card, describe(n, i));
   };
   let step = -1, timer = 0;
   const playBtn = root.querySelector('[data-c3="play"]');
@@ -141,7 +149,13 @@ export function spread3d(root, data, colors) {
   on("play", play);
   on("prev", () => { stop(); go(step - 1); });
   on("next", () => { stop(); go(step + 1); });
-  on("reset", () => { stop(); step = -1; card.hidden = true; lift(opened?.__threeObj, false); opened = null; home(); });
+  on("reset", () => { stop(); step = -1; hideCard(card); lift(opened?.__threeObj, false); opened = null; home(); });
+  // hover: a sheet lifts a little under the pointer
+  G.onNodeHover((n, prev) => {
+    if (prev && !prev.guide && prev !== opened) pose(prev.__threeObj, "rest", 220);
+    if (n && !n.guide && n !== opened) pose(n.__threeObj, "hover", 220);
+    canvas.style.cursor = n && !n.guide ? "pointer" : "";
+  });
   G.onNodeClick((n) => { if (n.guide) return; stop(); const i = steps.indexOf(n); if (i >= 0) step = i; focus(n, i); });
   canvas.addEventListener("pointerdown", () => timer && stop());
   const onResize = () => G.width(canvas.clientWidth).height(canvas.clientHeight);
