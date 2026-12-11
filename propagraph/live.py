@@ -424,12 +424,30 @@ def on_topic(title: str, words: set) -> bool:
     return sum(1 for w in words if w[:5] in stems) >= min(2, len(words))
 
 
+# Words that describe the post, not the claim: news text about the claim rarely contains them.
+GENERIC_WORDS = {
+    "photo", "photos", "picture", "pictures", "image", "images", "video", "videos", "footage", "clip", "clips",
+    "viral", "says", "said", "say", "claim", "claims", "claimed", "shows", "show", "showing", "shown", "new", "news",
+    "report", "reports", "reported", "post", "posts", "posted", "people", "today", "really", "allegedly",
+    "foto", "gambar", "beredar", "klaim", "berita", "menunjukkan", "unggahan", "viralnya",
+}
+
+
 def search_words(claim: str) -> list:
-    """Whole key words for GDELT (not the trimmed stems used for matching)."""
+    """Whole key words for GDELT (not the trimmed stems used for matching): names and places first (capitalised
+    words, in the order written), then the longest remaining words; generic words such as "photos" are dropped.
+    The browser's gdeltQuery() in web/query.js follows the same rule (tests/test_live.py checks they agree)."""
     from .embed import _STOP
-    plain = re.sub(r"[a-z0-9]+:\S+", " ", claim.lower())
-    out = sorted({w for w in re.findall(r"[a-z0-9]+", plain) if w not in _STOP and len(w) > 2}, key=lambda w: (-len(w), w))
-    return out[:3]
+    text = re.sub(r"[A-Za-z0-9]+:\S+", " ", claim)
+    seen, names, rest = set(), [], []
+    for raw in re.findall(r"[A-Za-z0-9]+", text):
+        w = raw.lower()
+        if w in seen or w in _STOP or w in GENERIC_WORDS or len(w) < 3:
+            continue
+        seen.add(w)
+        (names if raw[0].isupper() else rest).append(w)
+    rest.sort(key=lambda w: (-len(w), w))
+    return (names + rest)[:3]
 
 
 def gdelt_query(claim: str, lang: str | None = None) -> str:

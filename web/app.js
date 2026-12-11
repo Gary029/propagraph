@@ -3,6 +3,7 @@
 import init, { RelateDb } from "./vendor/relate/relate.js";
 import { embed, tokens, STOP_WORDS } from "./embed.js";
 import { esc, safeUrl } from "./safe.js";
+import { gdeltQuery } from "./query.js";
 
 const $ = (s) => document.querySelector(s);
 let db, Q, QL;
@@ -370,14 +371,6 @@ function doCypher() {
 // ---- Live Desk: real coverage from GDELT, loaded into a second Relate graph ----
 const FC_WORDS = /fact[- ]?check|debunk|\bhoax|\bhoaks|cek fakta|false claim|misleading|no evidence|fake news|bulo|verificaci/i;
 const claimWords = (q) => new Set(tokens(q.toLowerCase().replace(/[a-z0-9]+:\S+/g, " ")));
-function gdeltQuery(claim, lang) {
-  // whole words for the search (stems are only for matching), same rule as search_words() in live.py
-  const plain = claim.toLowerCase().replace(/[a-z0-9]+:\S+/g, " ");
-  const words = [...new Set((plain.match(/[a-z0-9]+/g) || []).filter((w) => !STOP_WORDS.has(w) && w.length > 2))]
-    .sort((a, b) => b.length - a.length || (a < b ? -1 : a > b ? 1 : 0)).slice(0, 3);
-  if (!lang) return words.join(" ") || claim;   // global: plain words match GDELT's translations
-  return (words.length ? [`repeat2:"${words[0]}"`, ...words.slice(1)].join(" ") : claim) + ` sourcelang:${lang}`;
-}
 const gdeltTime = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(9, 11)}:${s.slice(11, 13)}:${s.slice(13, 15)}`;
 function isFactCheck(a) {
   const dom = (a.domain || "").toLowerCase();

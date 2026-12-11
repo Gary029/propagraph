@@ -97,3 +97,34 @@ def test_headline_without_words_has_no_vector():
     from propagraph.live import shape
     data = shape([{"url": "https://a.com/1", "title": "!!!", "seendate": "20261201T000000Z", "domain": "a.com"}])
     assert data["posts"][0]["embedding"] is None
+
+
+SEARCH_CASES = {
+    "Photos of Jokowi and Gibran in Papua": ["jokowi", "gibran", "papua"],     # names kept, "photos" dropped
+    "Foto Jokowi dan Gibran di Papua beredar": ["jokowi", "gibran", "papua"],  # Indonesian generic words too
+    "election fraud": ["election", "fraud"],
+    "The Great Moon Hoax": ["great", "moon", "hoax"],
+}
+
+
+def test_search_words_keep_names_and_drop_generic_words():
+    from propagraph.live import search_words
+    for claim, words in SEARCH_CASES.items():
+        assert search_words(claim) == words, claim
+
+
+def test_browser_search_matches_python():
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+    import pytest
+    from propagraph.live import gdelt_query
+    if shutil.which("node") is None:
+        pytest.skip("node not installed")
+    mod = (Path(__file__).resolve().parent.parent / "web" / "query.js").as_uri()
+    claims = list(SEARCH_CASES) + ["vaccines cause autism", "vaksin menyebabkan autisme pada anak"]
+    script = (f"import {{ gdeltQuery }} from {json.dumps(mod)};"
+              f"console.log(JSON.stringify({json.dumps(claims)}.flatMap((c) => [gdeltQuery(c), gdeltQuery(c, 'indonesian')])));")
+    js = json.loads(subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert js == [q for c in claims for q in (gdelt_query(c), gdelt_query(c, "indonesian"))]
