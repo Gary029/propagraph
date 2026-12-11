@@ -72,8 +72,17 @@ export function pageTurn(go, dur = 1100) {
   if (reduce() || !sheet) { go(); return; }
   const r = sheet.getBoundingClientRect();
   const left = Math.max(0, r.left), W = Math.min(innerWidth, r.right) - left, H = innerHeight;
+  // a WebGL canvas clones blank, so each one is copied as a picture of its last frame
+  const pictures = [...sheet.querySelectorAll("canvas")].map((c) => { try { return c.width ? c.toDataURL() : null; } catch { return null; } });
   const snapshot = () => {
     const copy = sheet.cloneNode(true);
+    copy.querySelectorAll("canvas").forEach((c, i) => {
+      if (!pictures[i]) return;
+      const img = new Image();
+      img.src = pictures[i];
+      img.style.cssText = c.style.cssText + `;width:${c.clientWidth || c.width}px;height:${c.clientHeight || c.height}px;display:block`;
+      c.replaceWith(img);
+    });
     copy.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id"));
     copy.querySelectorAll("script").forEach((e) => e.remove());
     // a static snapshot: without these hooks, the tab switch and other page code leave the copy alone
@@ -96,7 +105,6 @@ export function pageTurn(go, dur = 1100) {
   stage.append(flat, shadow, front, back);
   turn.append(stage);
   document.body.append(turn);
-  go();                                                 // the next section is now in place underneath
 
   const rect = [[0, 0], [W, 0], [W, H], [0, H]];
   const clip = (pts, side) => {                         // keep the part of a polygon where side(p) >= 0
@@ -114,10 +122,7 @@ export function pageTurn(go, dur = 1100) {
   // time advances at most one frame (34 ms) per frame: if the browser stalls while the next section builds,
   // the turn pauses and carries on instead of jumping
   let last = null, run = 0;
-  const frame = (now) => {
-    run += last === null ? 0 : Math.min(34, now - last);
-    last = now;
-    const t = Math.min(1, run / dur);
+  const pose = (t) => {
     const k = W - easeInOut(t) * (W + H + 60);         // the fold line sweeps from the corner to beyond the far corner
     // the corner rotates with the sweep, standing up near 90 degrees mid-turn so its depth reads, then lays over
     const theta = 180 * Math.pow(easeInOut(t), 0.75);
@@ -144,8 +149,16 @@ export function pageTurn(go, dur = 1100) {
     });
     shadow.style.opacity = (0.12 + 0.4 * lift).toFixed(3);
     shadow.firstChild.style.clipPath = poly(clip(cast, ([x, y]) => k - (x - y)));
+  };
+  const frame = (now) => {
+    run += last === null ? 0 : Math.min(34, now - last);
+    last = now;
+    const t = Math.min(1, run / dur);
+    pose(t);
     if (t < 1) requestAnimationFrame(frame); else turn.remove();
   };
+  pose(0);                                              // flat and whole: nothing else shows before the first frame
+  go();                                                 // the next section is now in place underneath
   // begin once the next section has had a moment to build, so the first frames are smooth
   setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(frame)), 60);
 }

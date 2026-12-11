@@ -52,7 +52,7 @@ export function chain3d(root, data, colors) {
 
   const audience = (n) => Math.max(1, Math.log10(Math.max(10, n.followers || 10)) - 1.5);
   const color = (n) => n.origin ? colors.origin : colors[n.source_type] || colors.ink;
-  const G = ForceGraph3D({ controlType: "orbit" })(canvas)
+  const G = ForceGraph3D({ controlType: "orbit", rendererConfig: { antialias: true, alpha: true, preserveDrawingBuffer: true } })(canvas)
     .backgroundColor("#efe8da").showNavInfo(false)
     .width(canvas.clientWidth).height(canvas.clientHeight)
     .cooldownTicks(1).warmupTicks(1)

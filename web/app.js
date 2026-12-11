@@ -311,7 +311,7 @@ async function doNetwork() {
 
     const has3d = webgl();
     if (!graph3d && has3d) {
-      graph3d = ForceGraph3D({ controlType: "orbit" })(el)
+      graph3d = ForceGraph3D({ controlType: "orbit", rendererConfig: { antialias: true, alpha: true, preserveDrawingBuffer: true } })(el)
         .backgroundColor("#f5f0e6")
         .showNavInfo(false)
         .cooldownTicks(140)

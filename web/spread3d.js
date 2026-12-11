@@ -65,7 +65,7 @@ export function spread3d(root, data, colors) {
     links.push({ source: "row-a:" + r, target: "row-b:" + r, kind: "guide" });
   });
 
-  const G = ForceGraph3D({ controlType: "orbit" })(canvas)
+  const G = ForceGraph3D({ controlType: "orbit", rendererConfig: { antialias: true, alpha: true, preserveDrawingBuffer: true } })(canvas)
     .backgroundColor("#efe8da").showNavInfo(false)
     .width(canvas.clientWidth).height(canvas.clientHeight)
     .cooldownTicks(1).warmupTicks(1)
