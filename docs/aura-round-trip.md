@@ -15,3 +15,7 @@ local search index, so the share step now pushes a vector-free copy made with `r
 `--nodes-update Post=replace` so the vectors from the first push were removed from Aura too.
 
 Second-run table: [aura-push-second-run.txt](aura-push-second-run.txt). Plan: [aura-push-dry-run.txt](aura-push-dry-run.txt).
+
+**Re-synced 11 Dec 2026** after a data fix (39 demo posts had been dated before the post they cite): the desk was
+rebuilt and pushed again. 257 rows: 0 created, 257 updated (posts replaced in place, no duplicates). The pull came
+back identical: 81 nodes, 136 relationships, 20 origin findings with 26 confirmations.

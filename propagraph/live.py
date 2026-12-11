@@ -107,6 +107,18 @@ OPTIONAL MATCH (f:FactCheck)-[:DEBUNKS]->(n)
 RETURN n.summary AS claim, articles, outlets, countries, languages, toString(first_seen) AS first_seen,
        toString(last_seen) AS last_seen, count(f) AS fact_checks
 """.strip(),
+    # the 3D spread: every article with its country and language, and every link between two articles
+    "live_spread_posts": """
+MATCH (s:Source)-[:PUBLISHED]->(p:Post)
+OPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)
+RETURN p.id AS id, p.title AS title, toString(p.published) AS published, s.name AS outlet,
+       coalesce(c.name, 'Unknown') AS country, p.language AS language, p.matched_by AS matched_by
+ORDER BY published
+""".strip(),
+    "live_spread_links": """
+MATCH (a:Post)-[r:CITES|LIKELY_ECHOES|LIKELY_SAME_STORY]->(b:Post)
+RETURN a.id AS source, b.id AS target, type(r) AS kind
+""".strip(),
     "live_first_seen": """
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
 OPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)

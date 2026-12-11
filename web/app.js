@@ -429,6 +429,21 @@ function foldTable(head, rows, show = 6) {
   return t(rows.slice(0, show)) + `<details class="more"><summary>Show all ${rows.length}</summary>${t(rows.slice(show))}</details>`;
 }
 
+let spreadData = null, spreadTeardown = null;
+async function mountSpread() {
+  spreadTeardown?.(); spreadTeardown = null;
+  const root = $("#spread3d");
+  if (!root || !spreadData?.posts.length) return;
+  try {
+    await Promise.all([loadForceGraph(), import("./shapes3d.js").then((m) => m.loadThree())]);
+    const { spread3d } = await import("./spread3d.js");
+    spreadTeardown = spread3d(root, spreadData, COLORS);
+  } catch (e) {
+    root.querySelector(".c3-stage").innerHTML = `<p class="error">The 3D view needs WebGL, which this browser has turned off.</p>`;
+    root.querySelector(".c3-controls").hidden = true;
+  }
+}
+
 function renderLive(claim, data, derived = null) {
   const ldb = new RelateDb();
   const lrun = (q, p = null) => { const r = JSON.parse(ldb.execute(q, p ? JSON.stringify(p) : null)); if (r.error) throw new Error(r.error); return r.rows; };
@@ -459,6 +474,20 @@ function renderLive(claim, data, derived = null) {
   const maxD = Math.max(...daily.map((d) => d.articles));
   h += `<div class="daily" aria-label="Headlines per day">${daily.map((d) => `<span title="${esc(d.day)}: ${d.articles} headlines" style="height:${Math.max(4, (d.articles / maxD) * 60)}px"></span>`).join("")}</div>`;
   h += `<p class="route-caption">Headlines per day, ${esc(longDate(daily[0].day + "T00:00:00"))} to ${esc(longDate(daily[daily.length - 1].day + "T00:00:00"))}.</p>`;
+  // the spread in 3D: data kept for mountSpread(), which runs once this HTML is on the page
+  spreadData = { posts: lrun(QL.cypher.live_spread_posts), links: lrun(QL.cypher.live_spread_links), chain: chain.map((r) => r.post_id) };
+  h += `<figure class="chain3d" id="spread3d">
+    <div class="c3-head"><p class="c3-what"><b>How it spread:</b> every article on a table. Time runs left to right; each row is a country, in the order the story reached it.</p>
+      <div class="c3-controls"><button class="btn" data-c3="play">Play the spread</button><button class="btn btn-ghost" data-c3="prev">Previous</button><button class="btn btn-ghost" data-c3="next">Next</button><button class="btn btn-ghost" data-c3="reset">Overview</button></div></div>
+    <div class="c3-stage"><div class="c3-canvas" role="img" aria-label="Interactive 3D model of every article on this claim, by day and country, coloured by language."></div><div class="c3-labels" aria-hidden="true"></div><div class="c3-card" hidden aria-live="polite"></div></div>
+    <figcaption class="c3-key">
+      <span class="key"><b>Sheet</b> one real article; its paper and printed label show its language: <span class="c3-langs"></span></span>
+      <span class="key"><i class="sw-sheet origin"></i><b>Big sheet, red label</b> the first article in its country</span>
+      <span class="key"><b>Pile</b> several articles in one country on one day</span>
+      <span class="key"><i class="ln dark"></i><b>Dark line</b> one article links to another (read from the page)</span>
+      <span class="key"><i class="ln"></i><b>Light line</b> near-identical headline: likely copied, inferred</span>
+      <span class="key"><i class="ln red"></i><b>Red thread</b> the longest chain of copied headlines</span>
+    </figcaption></figure>`;
   h += `<div class="columns">`;
   h += `<p class="dropcap">First seen at ${esc(first[0].outlet)}${first[0].country ? " in " + esc(first[0].country) : ""}, ${esc(longDate(first[0].published))}. The earliest ten, as the wire printed them.</p>`;
   first.forEach((r, i) => { h += `<article class="dispatch${i === 0 ? " origin" : ""}"><p class="hop">${i === 0 ? "First seen" : "No. " + (i + 1)}<span class="tag ${i === 0 ? "origin" : "mainstream"}">${esc(r.country || "unknown")}</span></p><h3>${esc(r.outlet)}</h3><p class="when">${esc(longDate(r.published))}, ${time(r.published)}</p><p class="quote"><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">${esc(r.title)}</a></p></article>`; });
@@ -538,6 +567,7 @@ async function doLive(sample = false) {
       sample ? saved.derived?.outlet_names || {} : {});
     if (!data.posts.length) throw new Error(`GDELT returned ${articles.length} articles, but no headline mentions the claim. In the browser the desk can only read headlines; the command line also reads each article page: python -m propagraph live "${claim}"`);
     out.innerHTML = renderLive(claim, data, derived);
+    mountSpread();
     reveal(out);
   } catch (e) { status.textContent = ""; fail(out, e); }
 }

@@ -418,6 +418,13 @@ python -m propagraph live "vaccines cause autism"                  # all languag
 python -m propagraph live "vaksin menyebabkan autisme" --lang indonesian
 ```
 
+![Live Desk: "election fraud" in 136 real articles across 21 countries and six languages, spread on a table in 3D](docs/live.jpg)
+
+The saved "election fraud" edition, in the browser: every article is a sheet printed in its language, one row
+per country in the order the story reached it. The tall pile on 24 November is mostly one radio item
+(Rudy Giuliani's Medal of Freedom) syndicated across a network of stations in a single day. **Play the spread** steps through the first article in each
+country.
+
 1. Ask [GDELT](https://www.gdeltproject.org/), a free index of news in 65 languages, for articles about the claim.
    With no `--lang`, the search runs on GDELT's English translations of every language, so coverage anywhere
    in the world can come back.
@@ -460,7 +467,7 @@ The web view is a newspaper, *The Propagraph*, with Relate running inside the pa
 | Corrections | Which communities never saw the fact-check |
 | The Amplifiers | Coordination clusters from network analysis, coordinated vs organic |
 | Archive Room | A live Cypher console over the whole graph |
-| Live Desk | Real coverage from GDELT in a second in-page Relate graph. Saved editions (e.g. "election fraud": BBC, Al Jazeera, NBC News and more) replay instantly, with outlets' own names read from their pages |
+| Live Desk | Real coverage from GDELT in a second in-page Relate graph, spread in 3D by country, day and language. Saved editions (e.g. "election fraud": 136 articles incl. BBC News and Newsweek; AP and NBC News most cited) replay instantly, with outlets' own names read from their pages |
 
 Every section prints the Cypher that produced it.
 

@@ -25,14 +25,14 @@ function texture(c) {
 }
 
 /** A printed sheet: stock colour, type label in its accent colour, a headline bar and lines of text. */
-export function sheetTexture(kind, accent) {
-  const key = "sheet:" + kind;
+export function sheetTexture(kind, accent, label = null, stock = null) {
+  const key = ["sheet", kind, label, stock].join(":");
   if (cache.has(key)) return cache.get(key);
   const [c, g] = canvas(320, 220);
-  g.fillStyle = STOCK[kind] || "#e8e0cf"; g.fillRect(0, 0, 320, 220);
+  g.fillStyle = stock || STOCK[kind] || "#e8e0cf"; g.fillRect(0, 0, 320, 220);
   g.strokeStyle = "#161513"; g.lineWidth = 4; g.strokeRect(2, 2, 316, 216);
   g.fillStyle = accent; g.font = "800 26px 'Libre Franklin', Arial, sans-serif"; g.textBaseline = "top";
-  g.fillText(LABEL[kind] || kind.toUpperCase(), 18, 16);
+  g.fillText(label || LABEL[kind] || kind.toUpperCase(), 18, 16);
   g.fillStyle = "#161513"; g.fillRect(18, 52, 284, 3);
   g.fillRect(18, 68, 250, 16); g.fillRect(18, 92, 190, 16);                // headline
   g.fillStyle = "rgba(22,21,19,.55)";
@@ -64,10 +64,10 @@ const crowd = (g) => {
 const at = (g) => { g.fillStyle = "#161513"; g.font = "900 150px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("@", 128, 136); };
 
 /** Flat sheet lying on the table (front-page chain). w is the width in world units. */
-export function flatSheet(kind, accent, w) {
+export function flatSheet(kind, accent, w, label = null, stock = null) {
   const h = w * 0.69;
-  const top = new THREE.MeshLambertMaterial({ map: sheetTexture(kind, accent) });
-  const edge = new THREE.MeshLambertMaterial({ color: STOCK[kind] || "#e8e0cf" });
+  const top = new THREE.MeshLambertMaterial({ map: sheetTexture(kind, accent, label, stock) });
+  const edge = new THREE.MeshLambertMaterial({ color: stock || STOCK[kind] || "#e8e0cf" });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, h), [edge, edge, top, edge, edge, edge]);
   m.rotation.y = -0.06;
   return m;
