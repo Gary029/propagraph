@@ -1,0 +1,16 @@
+# Same rules as .dockerignore: neo4j.env, DEVPOST.md, VIDEO.md and the venv never leave this machine.
+# Only what the Dockerfile copies is needed; everything else stays out of the image (and out of Cloud Build).
+*
+!Dockerfile
+!requirements.txt
+!requirements-ai.txt
+!propagraph/
+!propagraph/**
+!data/
+data/*
+!data/technique_thresholds.json
+!web/
+!web/**
+!factchecks.rl
+!propagraph.rl
+**/__pycache__

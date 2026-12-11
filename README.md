@@ -23,6 +23,7 @@ checks real news coverage of any claim and reads what that coverage actually cit
 | | |
 | --- | --- |
 | **See it** | [gary029.github.io/propagraph](https://gary029.github.io/propagraph/): Relate runs in the page as WebAssembly, nothing to install |
+| **Check a real article online** | [propagraph-1074829970097.us-central1.run.app](https://propagraph-1074829970097.us-central1.run.app): the same paper on Google Cloud Run, plus a read-only API: paste any news link on the Live Desk, or search 12,000 fact-checks from Claim Check |
 | **Run it** | `pip install -r requirements.txt`, then `python -m propagraph trace post-001` |
 | **The stores** | [`propagraph.rl`](propagraph.rl) (single file, 564 nodes, 3,601 relationships), [`factchecks.rl`](factchecks.rl) (12,019 real fact-checks), [`live/vaccine-autism.rl`](live/) (real news), [`desk/`](desk/) (directory store) |
 
@@ -391,6 +392,11 @@ is lost (`tests/test_desk.py` runs four at once).
 
 ## Check one article
 
+Online, without installing anything: open [the Cloud Run edition](https://propagraph-1074829970097.us-central1.run.app), go to the **Live Desk** and paste a
+link into "check one article by its address" (the GitHub Pages demo uses the same API). The online check skips the
+local language model and makes a single GDELT request, so a busy GDELT shows as "did not answer in time" rather
+than a long wait. From the command line:
+
 ```bash
 python -m propagraph article https://www.example.com/news/some-story
 ```
@@ -410,6 +416,12 @@ A syndicated radio item about Rudy Giuliani's Medal of Freedom turned up at 82 o
 and 2 languages, 57 of them word for word, first seen at 00:30 UTC the night before. The text is used for the
 analysis only and never stored. Agents get the same check as the MCP tool `check_article`. It runs from the
 command line and MCP, not the browser: other sites do not let a web page read their articles.
+
+Deploy your own copy (Google Cloud Run, scales to zero when idle):
+
+```bash
+gcloud run deploy propagraph --source . --region us-central1 --allow-unauthenticated   --memory 2Gi --min-instances 0 --max-instances 2
+```
 
 ## Live mode: real news coverage
 
@@ -511,7 +523,8 @@ the AI tests with the model cached.
 | [`propagraph.rl`](propagraph.rl) | **The persistent demo store** (single file). Everything reads from here. |
 | [`factchecks.rl`](factchecks.rl) | 12,019 real fact-checks with full-text and vector indexes (CC BY-NC 4.0, Data Commons) |
 | [`desk/`](desk/) | The investigation desk store (directory mode) with the desk's committed findings |
-| [`docs/security.md`](docs/security.md) | OWASP Top 10 security review and the fixes, each with a test |
+| [`docs/security.md`](docs/security.md) | OWASP Top 10 security review and the fixes, each with a test; controls for the online API |
+| [`propagraph/api.py`](propagraph/api.py), [`Dockerfile`](Dockerfile) | The Cloud Run service: the paper plus the read-only article and fact-check API |
 | [`docs/nft.md`](docs/nft.md) | Non-functional tests: performance, reliability, accessibility |
 | [`docs/benchmark.md`](docs/benchmark.md) | Scale benchmark results |
 | [`render/`](render/) | The Blender scene, generated from the graph |

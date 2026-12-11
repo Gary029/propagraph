@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Content Security Policy: scripts only from this site (and transformers.js from jsDelivr for the optional
      in-browser AI), WebAssembly allowed for Relate, data only from this site, GDELT and the model host. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.gdeltproject.org https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://propagraph-1074829970097.us-central1.run.app https://api.gdeltproject.org https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co blob: data:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
+<meta name="propagraph-api" content="https://propagraph-1074829970097.us-central1.run.app">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23f5f0e6'/%3E%3Ctext x='16' y='24' font-family='Georgia,serif' font-size='24' font-weight='700' text-anchor='middle' fill='%23161513'%3EP%3C/text%3E%3Crect x='5' y='27' width='22' height='2' fill='%23a4161a'/%3E%3C/svg%3E">
 <title>The Propagraph: following every claim back to where it began</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -100,6 +101,10 @@
         <p id="match-status" class="pressline" style="text-align:left"></p>
       </div>
       <div id="match-out"></div>
+      <div class="online-only" hidden>
+        <div class="assign"><button class="btn btn-ghost" id="run-factcheck">Has it been fact-checked? Search 12,000 real fact-checks</button></div>
+        <div id="factcheck-out"></div>
+      </div>
     </section>
 
     <section id="tab-gaps" role="tabpanel" aria-labelledby="tab-btn-gaps" tabindex="0" class="panel t-panel-slide" hidden data-open="false">
@@ -151,7 +156,16 @@ ORDER BY posts DESC</textarea>
       <div class="box warn">
         <p><b>Real outlets, careful wording.</b> Links between articles are read from the pages; near-duplicates are inferred from wording, not proof of copying. GDELT rate-limits, so a live check can take a minute; the saved edition opens at once.</p>
       </div>
+      <div class="letter online-only" hidden>
+        <label for="article-url">Or check one article by its address</label>
+        <div class="assign">
+          <input id="article-url" type="url" inputmode="url" placeholder="https://www.example.com/news/story" autocomplete="off" spellcheck="false">
+          <button class="btn" id="run-article">Check the article</button>
+        </div>
+        <p class="legend">The server reads the page (public addresses only), flags technique sentences, looks for fact-checks on its claim and finds the same story at other outlets. Up to a minute.</p>
+      </div>
       <p id="live-status" class="pressline"></p>
+      <div id="article-out"></div>
       <div id="live-out"></div>
     </section>
   </main>

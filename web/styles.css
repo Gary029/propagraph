@@ -533,3 +533,4 @@ details.more[open] > summary::before { content: "\2212 "; }
   .t-subtle-number .t-subtle-new { animation: none !important; }
   .t-subtle-number .t-subtle-old { display: none; }
 }
+#article-url { flex: 1 1 360px; min-width: 0; font: 15px/1.4 var(--body); color: var(--ink); background: #fbf8f1; border: 1px solid var(--rule); border-radius: 0; padding: 9px 10px; }

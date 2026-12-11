@@ -24,3 +24,20 @@ live-news fetcher, the local AI, the Aura round trip and CI. Each fix has a regr
 
 - The browser console (Archive Room) runs any Cypher the visitor types, but only on their own in-memory copy.
 - Relate CLI sends anonymous usage metrics by default; turn them off with `relate telemetry off`.
+
+## The online API (Cloud Run)
+
+`propagraph/api.py` serves the newspaper and two read-only checks (`/api/article`, `/api/factcheck`) on Google
+Cloud Run. It adds a public entry point, so it gets its own controls (tests in `tests/test_api.py`):
+
+| Risk | Control |
+|---|---|
+| SSRF through `?url=` | the same `public_url()` guard as live mode, every redirect re-checked; 422 for anything else |
+| Abuse and cost | 6 article checks and 30 fact-check searches per client per minute; at most 3 article checks at once; Cloud Run capped at 2 instances, 0 when idle |
+| Writes | none possible: no write endpoint (POST/PUT/DELETE answer 405), stores opened read-only |
+| Information leaks | errors are short messages, never stack traces; `Server` header carries no version |
+| Path traversal | static files only from `web/`; `..` paths answer 404 |
+| Cross-site use | CORS allowed only for the GitHub Pages demo and local development |
+| Clickjacking, MIME sniffing | `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` |
+| Secrets in the image | `.dockerignore`/`.gcloudignore` are allow-lists: only the package, `web/`, the two stores and the build files are uploaded; `neo4j.env` never is |
+| Prompt injection | the online checks run without the local LLM |

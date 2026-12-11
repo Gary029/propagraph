@@ -526,6 +526,66 @@ function foldTable(head, rows, show = 6) {
   return t(rows.slice(0, show)) + more(`Show all ${rows.length}`, t(rows.slice(show)));
 }
 
+// ---- Online checks (the Cloud Run API): shown only when the API answers ----
+let API = null;
+async function findApi() {
+  const remote = document.querySelector('meta[name="propagraph-api"]')?.content || "";
+  for (const base of ["", remote]) {
+    if (base === null || (base === "" && location.protocol === "file:")) continue;
+    try {
+      const r = await fetch(`${base}/api/health`, { cache: "no-store" });
+      if (r.ok && (await r.json()).ok) { API = base; document.querySelectorAll(".online-only").forEach((e) => { e.hidden = false; }); return; }
+    } catch {}
+    if (!remote) return;
+  }
+}
+async function apiGet(path) {
+  const r = await fetch(API + path, { cache: "no-store" });
+  const body = await r.json().catch(() => ({ error: "The server sent an unreadable answer." }));
+  if (!r.ok) throw new Error(body.error || `The server answered ${r.status}.`);
+  return body;
+}
+const fcTable = (matches) => matches.length ? `<div class="table-wrap"><table><thead><tr><th>Verdict</th><th>Fact-checker</th><th>Date</th><th>Claim reviewed</th></tr></thead><tbody>${matches.map((m) =>
+  `<tr><td><b>${esc(m.verdict)}</b></td><td>${esc(m.checker)}</td><td>${esc(m.date)}</td><td><a href="${esc(safeUrl(m.url))}" target="_blank" rel="noopener noreferrer">${esc(m.claim)}</a></td></tr>`).join("")}</tbody></table></div>` : "";
+
+async function doFactcheck() {
+  const out = $("#factcheck-out"), q = $("#match-text").value.trim();
+  if (!q) { out.innerHTML = `<p class="legend">Paste a claim first.</p>`; return; }
+  out.innerHTML = `<p class="pressline"><span class="pulse">Searching 12,000 fact-checks&hellip;</span></p>`;
+  try {
+    const r = await apiGet(`/api/factcheck?q=${encodeURIComponent(q.slice(0, 300))}`);
+    out.innerHTML = `<section class="report"><h3 class="headline small">${r.fact_checked ? "Fact-Checked Before" : "No Close Fact-Check"}</h3>
+      <p class="deck">${r.fact_checked ? "Published fact-checks review this claim" : "The nearest reviews are about something else"}, found by meaning and words together, in any language.</p>${fcTable(r.matches)}</section>`;
+  } catch (e) { fail(out, e); }
+}
+
+async function doArticle() {
+  const out = $("#article-out"), url = $("#article-url").value.trim();
+  if (!/^https?:\/\//i.test(url)) { out.innerHTML = `<p class="error">Give the full address, starting with https://</p>`; return; }
+  $("#live-out").innerHTML = "";
+  out.innerHTML = `<p class="pressline"><span class="pulse">Reading the article and searching the wires&hellip;</span></p>`;
+  try {
+    const r = await apiGet(`/api/article?url=${encodeURIComponent(url)}`);
+    const t = r.techniques, ss = r.same_story;
+    let h = `<h2 class="headline small">${esc(r.headline || "Untitled article")}</h2>
+      <p class="byline"><span>${esc(r.outlet)} &middot; ${esc(r.domain)}</span><span>${r.published ? esc(longDate(r.published)) : "Date not given"}</span><span><a href="${esc(safeUrl(r.url))}" target="_blank" rel="noopener noreferrer">Read it</a></span></p>`;
+    const n = ss ? (r.same_story_total ?? ss.length) : null, copies = ss ? ss.filter((x) => x.similarity >= 0.95).length : 0;
+    h += `<div class="figures"><div><b>${t.sentences_read}</b><span>Sentences read</span></div><div${t.flags.length ? ' class="alarm"' : ""}><b>${t.flags.length}</b><span>Flagged for review</span></div>
+      <div><b>${r.factchecks.matches?.length ?? 0}</b><span>Nearby fact-checks</span></div><div><b>${n ?? "&ndash;"}</b><span>Same story elsewhere</span></div><div${copies ? ' class="alarm"' : ""}><b>${ss ? copies : "&ndash;"}</b><span>Copied almost word for word</span></div></div>`;
+    h += report("Sentences Flagged for Review", "Flags for a person to read, not findings.", t.flags.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Technique</th><th>Sentence</th></tr></thead><tbody>${t.flags.map((f) => `<tr><td>${esc(f.technique)}</td><td>${esc(f.sentence)}</td></tr>`).join("")}</tbody></table></div>`
+      : `<p class="legend">No sentence was flagged.</p>`);
+    h += report(r.factchecks.fact_checked ? "Fact-Checked Before" : "Nearest Fact-Checks", "From 12,000 published fact-checks, matched in any language.", fcTable(r.factchecks.matches || []) || `<p class="legend">None found.</p>`);
+    if (r.links?.length) h += report("What It Links To", "Links inside its paragraphs.", `<p>${r.links.map((l) => `${esc(l.domain)} (${l.links})`).join(", ")}</p>`);
+    h += report("The Same Story Elsewhere", ss ? `${n} other outlet${n === 1 ? "" : "s"} in GDELT's last four weeks, earliest first; ${copies} with the headline almost word for word.` : "",
+      ss ? (ss.length ? foldTable(`<th>Seen</th><th>Outlet</th><th>Country</th><th>Headline</th><th class="num">Similarity</th>`,
+        ss.map((x) => `<tr><td>${esc(longDate(x.seen))}</td><td>${esc(x.outlet)}</td><td>${esc(x.country || "")}</td><td><a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a></td><td class="num">${x.similarity}</td></tr>`)) : `<p class="legend">No other outlet with the same headline.</p>`)
+      : `<p class="legend">GDELT did not answer in time (it rate-limits heavily); the rest of the check stands.</p>`);
+    out.innerHTML = h;
+    reveal(out);
+  } catch (e) { fail(out, e); }
+}
+
 let spreadData = null, spreadTeardown = null;
 async function mountSpread() {
   spreadTeardown?.(); spreadTeardown = null;
@@ -733,6 +793,10 @@ $("#net-ring").addEventListener("change", doNetwork);
 $("#run-cypher").addEventListener("click", doCypher);
 $("#run-live").addEventListener("click", () => doLive(false));
 $("#run-live-sample").addEventListener("click", () => doLive(true));
+$("#run-article").addEventListener("click", doArticle);
+$("#article-url").addEventListener("keydown", (e) => { if (e.key === "Enter") doArticle(); });
+$("#run-factcheck").addEventListener("click", doFactcheck);
+findApi();
 // The saved editions: real GDELT checks stored in the repo, newest first.
 fetch("editions/index.json").then((r) => r.ok ? r.json() : []).catch(() => []).then((list) => {
   $("#live-edition").innerHTML = list.length

@@ -51,7 +51,7 @@ def same_story(headline: str, url: str, articles: list, use_ai: bool) -> list:
     return out
 
 
-def check(url: str, coverage: bool = True, use_llm: bool | None = None) -> dict:
+def check(url: str, coverage: bool = True, use_llm: bool | None = None, gdelt_tries: int = 2) -> dict:
     if not live.public_url(url):
         raise ValueError("Only public http(s) addresses can be checked.")
     page = live.read_page(url)
@@ -95,7 +95,7 @@ def check(url: str, coverage: bool = True, use_llm: bool | None = None) -> dict:
     out["same_story"] = None
     if coverage and headline:
         try:
-            arts = live.fetch_gdelt(live.gdelt_query(headline), timespan="4weeks", maxrecords=150, retries=2)
+            arts = live.fetch_gdelt(live.gdelt_query(headline), timespan="4weeks", maxrecords=150, retries=gdelt_tries)
             out["same_story"] = same_story(headline, url, arts, use_ai)
         except Exception as e:      # throttling or network: the rest of the check still stands
             out["same_story_error"] = str(e)[:160]
