@@ -48,10 +48,12 @@
 
   <main>
     <section id="tab-trace" role="tabpanel" aria-labelledby="tab-btn-trace" tabindex="0" class="panel t-panel-slide" data-open="true">
-      <div class="assign">
-        <label for="headline">Choose a headline to investigate</label>
+      <div class="assign picker">
+        <label for="headline">Headline under investigation</label>
+        <button class="btn btn-ghost" id="prev-headline" aria-label="Previous headline">&larr; Previous</button>
         <select id="headline"></select>
-        <button class="btn" id="run-trace">Investigate</button>
+        <button class="btn btn-ghost" id="next-headline" aria-label="Next headline">Next &rarr;</button>
+        <span class="picker-count" id="headline-count" aria-live="polite"></span>
       </div>
       <div id="trace-out"></div>
     </section>

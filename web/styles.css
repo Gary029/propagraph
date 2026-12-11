@@ -406,3 +406,11 @@ details.more[open] > summary::before { content: "\2212 "; }
 .c3-langs .sw-sheet { margin: 0 3px 0 8px; }
 .c3-tag.pilecount { font: italic 700 13px/1 var(--body); color: var(--ink); background: rgba(251,248,241,.9); border: 1px solid var(--ink); padding: 3px 6px; translate: -50% -130%; }
 @media (max-width: 640px) { #spread3d .c3-tag.hop { display: none; } .c3-tag.pilecount { font-size: 11px; } }
+
+/* headline picker: step through the paper's headlines without reopening the list */
+.picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.picker label { flex-basis: 100%; }
+.picker select { flex: 1 1 320px; min-width: 0; }
+.picker .btn[disabled] { opacity: .35; cursor: default; }
+.picker-count { font: 800 11px/1 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); white-space: nowrap; }
+@media (max-width: 640px) { .picker select { flex-basis: 100%; order: -1; } .picker label { order: -2; } }

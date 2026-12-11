@@ -66,14 +66,21 @@ async function boot() {
   const rels = run("MATCH ()-[r]->() RETURN count(r) AS c")[0].c;
   $("#status").textContent = `This edition was set by Relate in your browser: ${nodes} nodes and ${rels.toLocaleString()} relationships, loaded in ${Math.round(performance.now() - t0)} ms.`;
 
-  const heads = run(Q.headlines);
-  $("#headline").innerHTML = heads.map((h) =>
-    `<option value="${esc(h.post_id)}">${esc(h.source)}: "${esc(h.title)}" (${day(h.published)})</option>`).join("");
-  $("#headline").value = "post-001";
+  heads = run(Q.headlines);
   const nars = run(Q.narratives);
   const opts = nars.map((n) => `<option value="${esc(n.id)}">${esc(n.summary)}</option>`).join("");
   $("#narrative").innerHTML = opts;
   $("#net-narrative").innerHTML = opts;
+  // the headline list, grouped by the story (narrative) each one carries
+  $("#headline").innerHTML = nars.map((n) => {
+    const group = heads.filter((h) => h.narrative_id === n.id);
+    return group.length ? `<optgroup label="${esc(n.summary)}">${group.map((h) =>
+      `<option value="${esc(h.post_id)}">${esc(shortDay(h.published))} &middot; ${esc(h.source)}: ${esc(h.title)}</option>`).join("")}</optgroup>` : "";
+  }).join("");
+  heads = [...$("#headline").options].map((o) => heads.find((h) => h.post_id === o.value));   // list order
+  // start from the headline in the address (#post-001), else the last one read here, else the planted chain
+  const wanted = [location.hash.slice(1), localStorage.getItem("propagraph:headline"), "post-001"].find((id) => heads.some((h) => h?.post_id === id));
+  $("#headline").value = wanted;
   doTrace();
 }
 
@@ -101,7 +108,33 @@ function traceRows(id) {
   return rows;
 }
 
+// One headline is "the story" for the whole paper: the picker remembers it, and the Network and Corrections
+// sections follow its narrative.
+let heads = [];
+const shortDay = (iso) => new Date(String(iso).slice(0, 19) + "Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const stale = new Set();
+function stepHeadline(delta) {
+  const sel = $("#headline"), i = sel.selectedIndex + delta;
+  if (i < 0 || i >= sel.options.length) return;
+  sel.selectedIndex = i;
+  doTrace();
+}
+function followStory() {
+  const id = $("#headline").value, i = $("#headline").selectedIndex, h = heads[i];
+  $("#headline-count").textContent = `${i + 1} of ${heads.length}`;
+  $("#prev-headline").disabled = i <= 0;
+  $("#next-headline").disabled = i >= heads.length - 1;
+  try { localStorage.setItem("propagraph:headline", id); } catch {}
+  history.replaceState(null, "", "#" + id);
+  if (h && $("#narrative").value !== h.narrative_id) {
+    $("#narrative").value = h.narrative_id;
+    $("#net-narrative").value = h.narrative_id;
+    stale.add("gaps"); stale.add("network");
+  }
+}
+
 function doTrace() {
+  followStory();
   const out = $("#trace-out");
   try {
     const rows = traceRows($("#headline").value);
@@ -607,11 +640,17 @@ tabs.forEach((b) => b.addEventListener("click", () => {
   });
   const t = b.dataset.tab;
   if (!db || !firstRun[t]) return;
-  if (t === "network" ? !graph3d : !$(`#${t}-out`).innerHTML) firstRun[t]();
+  if (stale.delete(t) || (t === "network" ? !graph3d : !$(`#${t}-out`).innerHTML)) firstRun[t]();
   else if (t === "network") graph3d.width($("#net-3d").clientWidth);
 }));
-$("#run-trace").addEventListener("click", doTrace);
 $("#headline").addEventListener("change", doTrace);
+$("#prev-headline").addEventListener("click", () => stepHeadline(-1));
+// a pasted link to another headline (#post-111) switches to it
+addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (heads.some((h) => h?.post_id === id) && $("#headline").value !== id) { $("#headline").value = id; doTrace(); }
+});
+$("#next-headline").addEventListener("click", () => stepHeadline(1));
 $("#run-match").addEventListener("click", doMatch);
 $("#match-ai").addEventListener("change", () => { if ($("#match-out").innerHTML) doMatch(); });
 document.querySelectorAll("[data-example]").forEach((b) => b.addEventListener("click", () => { $("#match-text").value = b.dataset.example; doMatch(); }));
