@@ -39,6 +39,9 @@ export function subtleNumber(el, next) {
   el.dataset.value = next;
   void el.offsetHeight;
   el.classList.add("is-animating");
+  // once the digits have settled, leave plain text behind (the old digit must not stay in the text)
+  clearTimeout(el._settle);
+  el._settle = setTimeout(() => { el.classList.remove("is-animating"); el.textContent = str; }, ms("--subtle-dur", 455) + 40);
 }
 
 /** The 3D reading card: rises in the first time, then swaps its content in place as you move between sheets. */

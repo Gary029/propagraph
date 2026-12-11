@@ -19,6 +19,9 @@ const queryBlock = (cypher) => `<div class="t-acc" data-open="false"><button cla
   <span class="t-acc-chevron"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span>
   The Cypher behind this story</button><div class="t-acc-panel"><div class="t-acc-panel-inner"><pre>${esc(cypher)}</pre></div></div></div>`;
 
+// WebGL available? (some locked-down browsers turn it off; the 3D views then fall back)
+const webgl = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+
 // ---- motion helpers (transitions.dev patterns) ----
 // Texts reveal: the story's blocks rise in one after another.
 function reveal(out) {
@@ -270,6 +273,7 @@ async function doNetwork() {
   const el = $("#net-3d"), out = $("#net-out");
   let shapes;
   try { [, shapes] = await Promise.all([loadForceGraph(), import("./shapes3d.js")]); await shapes.loadThree(); } catch (e) { fail(out, e); return; }
+  if (!webgl()) { el.innerHTML = `<p class="error" style="padding:16px">The 3D plate needs WebGL, which this browser has turned off. The hubs table below still works.</p>`; }
   try {
     const nid = $("#net-narrative").value, showRing = $("#net-ring").checked;
     const posts = run(Q.network_posts, { narrative_id: nid });
@@ -302,7 +306,8 @@ async function doNetwork() {
       : n.kind === "community" ? `<b>${esc(n.name)}</b><br>${n.reached ? "Fact-check arrived" : "Never saw the fact-check"}`
       : `<b>${esc(n.handle)}</b><br>Boosted within 10 minutes`;
 
-    if (!graph3d) {
+    const has3d = webgl();
+    if (!graph3d && has3d) {
       graph3d = ForceGraph3D({ controlType: "orbit" })(el)
         .backgroundColor("#f5f0e6")
         .showNavInfo(false)
@@ -325,7 +330,7 @@ async function doNetwork() {
         });
       window.addEventListener("resize", () => graph3d && graph3d.width(el.clientWidth));
     }
-    graph3d.width(el.clientWidth).height(el.clientHeight)
+    if (has3d) graph3d.width(el.clientWidth).height(el.clientHeight)
       .nodeColor(nodeColor)
       // each kind of thing has its own shape: printed sheets for posts (size = audience), crowd badges for
       // communities, "@" badges for ring accounts
@@ -339,9 +344,11 @@ async function doNetwork() {
       .linkDirectionalArrowColor((l) => l.path ? COLORS.origin : COLORS.ink)
       .linkDirectionalParticles((l) => l.path ? 4 : 0)
       .graphData({ nodes, links });
-    graph3d.d3Force("link").distance((l) => l.kind === "cites" ? 30 : l.kind === "amp" ? 60 : 50);
-    clearTimeout(doNetwork.fit);
-    doNetwork.fit = setTimeout(() => graph3d.zoomToFit(700, 20), 1800);
+    if (has3d) {
+      graph3d.d3Force("link").distance((l) => l.kind === "cites" ? 30 : l.kind === "amp" ? 60 : 50);
+      clearTimeout(doNetwork.fit);
+      doNetwork.fit = setTimeout(() => graph3d.zoomToFit(700, 20), 1800);
+    }
 
     const missed = gaps.filter((g) => !g.fact_check_arrived).length;
     const parts = [`${posts.length} posts`, `${cites.length} citations`, `${comms.size} communities`].concat(showRing ? [`${ringIds.size} amplifier accounts`] : []);
@@ -371,7 +378,7 @@ async function aiEmbed(text) {
 const THRESHOLD = { hash: 0.62, ai: 0.82 }, RELATED = { hash: 0.62, ai: 0.72 };
 async function doMatch() {
   const text = $("#match-text").value.trim(), out = $("#match-out");
-  if (!text) return;
+  if (!text) { out.innerHTML = `<p class="legend">Paste a post or a claim to check, or try one of the examples.</p>`; return; }
   const mode = $("#match-ai").checked ? "ai" : "hash";
   try {
     const rows = mode === "ai" ? run(Q.match_semantic, { embedding: await aiEmbed(text), k: 5 }) : run(Q.match, { embedding: embed(text), k: 5 });
@@ -446,7 +453,13 @@ function doRings() {
 function doCypher() {
   const out = $("#cypher-out");
   try {
-    const rows = run($("#cypher-text").value);
+    const q = $("#cypher-text").value;
+    if (!q.trim()) { out.innerHTML = `<p class="legend">Type a Cypher query first, for example MATCH (p:Post) RETURN p.title LIMIT 5.</p>`; return; }
+    // the paper is read-only: Relate plans the query first, and anything that would write is refused unrun
+    const plan = JSON.parse(db.classify(q, null));
+    if (plan.error) throw new Error(plan.error);
+    if (plan.queryType !== "r") { out.innerHTML = `<p class="error">This room is read-only: the query would change the graph (Relate classifies it as "${esc(plan.queryType)}"), so it was not run.</p>`; return; }
+    const rows = run(q);
     if (!rows.length) { out.innerHTML = `<p class="legend">No rows.</p>`; return; }
     const cols = Object.keys(rows[0]);
     const cell = (v) => esc(typeof v === "object" && v !== null ? JSON.stringify(v).slice(0, 160) : v);
@@ -642,7 +655,7 @@ async function doLive(sample = false) {
       status.textContent = `Saved edition: "${claim}", fetched from GDELT on ${longDate(saved.fetched)}.`;
     } else {
       claim = $("#live-claim").value.trim();
-      if (!claim) return;
+      if (!claim) { status.textContent = "Type a claim first, for example: election fraud. Or open a saved edition."; return; }
       status.innerHTML = '<span class="pulse">Asking GDELT for coverage&hellip;</span>';
       articles = await fetchGdelt(gdeltQuery(claim, $("#live-lang").value), $("#live-span").value);
       status.textContent = `GDELT returned ${articles.length} articles.`;
@@ -699,8 +712,8 @@ tabs.forEach((b) => b.addEventListener("click", () => {
   });
   const t = b.dataset.tab;
   if (!db || !firstRun[t]) return;
-  if (stale.delete(t) || (t === "network" ? !graph3d : !$(`#${t}-out`).innerHTML)) firstRun[t]();
-  else if (t === "network") graph3d.width($("#net-3d").clientWidth);
+  if (stale.delete(t) || (t === "network" ? !graph3d && !$("#net-out").innerHTML : !$(`#${t}-out`).innerHTML)) firstRun[t]();
+  else if (t === "network" && graph3d) graph3d.width($("#net-3d").clientWidth);
 }));
 $("#headline").addEventListener("change", doTrace);
 $("#match-text").addEventListener("input", () => { probeEdited = true; });
