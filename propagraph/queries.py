@@ -97,7 +97,7 @@ ORDER BY published
     "network_posts": """
 MATCH (n:Narrative {id: $narrative_id})<-[:EXPRESSES]-(p:Post)<-[:PUBLISHED]-(s:Source)
 RETURN p.id AS id, p.title AS title, toString(p.published) AS published, s.name AS source, s.type AS source_type,
-       s.followers AS followers
+       s.followers AS followers, p.text AS text
 """.strip(),
     "narrative_of": """
 MATCH (:Post {id: $post_id})-[:EXPRESSES]->(n:Narrative) RETURN n.id AS id

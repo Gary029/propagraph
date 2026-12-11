@@ -112,7 +112,7 @@ RETURN n.summary AS claim, articles, outlets, countries, languages, toString(fir
 MATCH (s:Source)-[:PUBLISHED]->(p:Post)
 OPTIONAL MATCH (s)-[:IN_COUNTRY]->(c:Country)
 RETURN p.id AS id, p.title AS title, toString(p.published) AS published, s.name AS outlet,
-       coalesce(c.name, 'Unknown') AS country, p.language AS language, p.matched_by AS matched_by
+       coalesce(c.name, 'Unknown') AS country, p.language AS language, p.matched_by AS matched_by, p.url AS url
 ORDER BY published
 """.strip(),
     "live_spread_links": """

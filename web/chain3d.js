@@ -3,7 +3,7 @@
 // source), a pile is several posts on one day, a grey line is one post citing another, and the red thread is the
 // laundering chain with dots flowing from the origin towards the headline.
 import { esc } from "./safe.js";
-import { flatSheet, table } from "./shapes3d.js";
+import { flatSheet, lift, table } from "./shapes3d.js";
 
 const LANES = ["anonymous", "fringe", "influencer", "mainstream"];
 const LANE_NAME = { anonymous: "Anonymous", fringe: "Fringe sites", influencer: "Influencers", mainstream: "Mainstream news" };
@@ -56,7 +56,8 @@ export function chain3d(root, data, colors) {
     .width(canvas.clientWidth).height(canvas.clientHeight)
     .cooldownTicks(1).warmupTicks(1)
     .nodeVisibility((n) => !n.guide).linkVisibility(() => true)
-    .nodeThreeObject((n) => n.guide ? null : flatSheet(n.origin ? "origin" : n.source_type, color(n), Math.max(n.onPath ? 15 : 0, (9 + audience(n) * 3.2) * (n.onPath ? 1.2 : 1))))
+    .nodeThreeObject((n) => n.guide ? null : flatSheet(n.origin ? "origin" : n.source_type, color(n), Math.max(n.onPath ? 15 : 0, (9 + audience(n) * 3.2) * (n.onPath ? 1.2 : 1)),
+      null, null, { id: n.id, outlet: n.source, title: n.title, date: fmtShort(n.published) }))
     .nodeLabel((n) => n.guide ? "" : `<b>${esc(n.source)}</b><br>${esc(fmtDay(n.published))}`)
     .linkColor((l) => l.guide ? "#cbbfa6" : l.path ? colors.origin : "#8d867a")
     .linkWidth((l) => l.path ? 2.6 : l.guide ? 0.4 : 0.35).linkOpacity(0.7)
@@ -100,15 +101,17 @@ export function chain3d(root, data, colors) {
 
   // the reading card
   const describe = (n) => {
-    if (!n.onPath) return `<p class="c3-step">Not on the main chain</p><h4>${esc(n.source)}</h4><p class="c3-meta">${esc(LANE_NAME[n.source_type] || n.source_type)} &middot; ${esc(fmtDay(n.published))}${n.followers ? ` &middot; ${fmtFollowers(n.followers)} followers` : ""}</p><p>"${esc(n.title)}"</p><p class="c3-why">One of ${data.posts.length} posts repeating this narrative. It adds volume, which makes the claim look widely reported.</p>`;
+    if (!n.onPath) return `<p class="c3-step">Not on the main chain</p><h4>${esc(n.source)}</h4><p class="c3-meta">${esc(LANE_NAME[n.source_type] || n.source_type)} &middot; ${esc(fmtDay(n.published))}${n.followers ? ` &middot; ${fmtFollowers(n.followers)} followers` : ""}</p><p class="c3-title">${esc(n.title)}</p>${n.text ? `<p class="c3-body">${esc(n.text)}</p>` : ""}<p class="c3-why">One of ${data.posts.length} posts repeating this narrative. It adds volume, which makes the claim look widely reported.</p>`;
     const r = data.path[n.hop], prev = data.path[n.hop - 1];
     const what = n.origin ? "The claim first appears here, citing nobody."
       : n.hop === data.path.length - 1 ? `The claim reaches ${esc(LANE_NAME[n.source_type].toLowerCase())}, citing ${esc(prev.source)}. Its audience can no longer see the anonymous start.`
       : `Rewrites the claim and cites ${esc(prev.source)}, so it looks sourced.`;
     const added = r.added?.length ? `<p class="c3-meta">Adds: ${r.added.map(esc).join(", ")}</p>` : "";
-    return `<p class="c3-step">${n.origin ? "Origin" : `Hop ${n.hop} of ${data.path.length - 1}`}</p><h4>${esc(n.source)}</h4><p class="c3-meta">${esc(LANE_NAME[n.source_type] || n.source_type)} &middot; ${esc(fmtDay(n.published))}${n.followers ? ` &middot; ${fmtFollowers(n.followers)} followers` : ""}</p><p>"${esc(n.title)}"</p><p class="c3-why">${what}</p>${added}`;
+    return `<p class="c3-step">${n.origin ? "Origin" : `Hop ${n.hop} of ${data.path.length - 1}`}</p><h4>${esc(n.source)}</h4><p class="c3-meta">${esc(LANE_NAME[n.source_type] || n.source_type)} &middot; ${esc(fmtDay(n.published))}${n.followers ? ` &middot; ${fmtFollowers(n.followers)} followers` : ""}</p><p class="c3-title">${esc(n.title)}</p>${n.text ? `<p class="c3-body">${esc(n.text)}</p>` : ""}<p class="c3-why">${what}</p>${added}`;
   };
+  let opened = null;
   const focus = (n) => {
+    if (opened !== n) { lift(opened?.__threeObj, false); lift(n.__threeObj, true); opened = n; }
     const d = 70;
     G.cameraPosition({ x: n.fx + 10, y: n.fy + d, z: n.fz + d * 1.4 }, { x: n.fx, y: n.fy, z: n.fz }, reduceMotion() ? 0 : 1100);
     card.innerHTML = describe(n); card.hidden = false;
@@ -128,7 +131,7 @@ export function chain3d(root, data, colors) {
   on("play", play);
   on("prev", () => { stop(); go(step - 1); });
   on("next", () => { stop(); go(step + 1); });
-  on("reset", () => { stop(); step = -1; card.hidden = true; home(); });
+  on("reset", () => { stop(); step = -1; card.hidden = true; lift(opened?.__threeObj, false); opened = null; home(); });
   G.onNodeClick((n) => { if (n.guide) return; stop(); if (n.onPath) step = n.hop; focus(n); });
   canvas.addEventListener("pointerdown", () => timer && stop());
   const onResize = () => G.width(canvas.clientWidth).height(canvas.clientHeight);

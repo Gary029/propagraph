@@ -7,6 +7,7 @@
 let THREE = null;
 export async function loadThree() {
   THREE ||= await import("./vendor/three/three.module.js");
+  await document.fonts.ready;      // sheets are printed in the paper's own typefaces
   return THREE;
 }
 
@@ -63,19 +64,86 @@ const crowd = (g) => {
 };
 const at = (g) => { g.fillStyle = "#161513"; g.font = "900 150px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("@", 128, 136); };
 
-/** Flat sheet lying on the table (front-page chain). w is the width in world units. */
-export function flatSheet(kind, accent, w, label = null, stock = null) {
+/** Word-wrap text onto a canvas; returns the y after the last line. Stops at maxLines with an ellipsis. */
+function wrap(g, text, x, y, width, lineH, maxLines) {
+  const words = String(text || "").split(/\s+/);
+  let line = "", n = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + " " + words[i] : words[i];
+    if (g.measureText(test).width > width && line) {
+      if (++n === maxLines) { g.fillText(line.replace(/[,.;:]?$/, "") + "…", x, y); return y + lineH; }
+      g.fillText(line, x, y); y += lineH; line = words[i];
+    } else line = test;
+  }
+  if (line) { g.fillText(line, x, y); y += lineH; }
+  return y;
+}
+
+/** A sheet printed with one real post: the outlet as masthead, the kind of source, the date and the headline. */
+export function postTexture(post, kind, accent, label = null, stock = null) {
+  const key = "post:" + post.id + ":" + kind;
+  if (cache.has(key)) return cache.get(key);
+  const [c, g] = canvas(640, 440);
+  g.fillStyle = stock || STOCK[kind] || "#e8e0cf"; g.fillRect(0, 0, 640, 440);
+  g.strokeStyle = "#161513"; g.lineWidth = 6; g.strokeRect(3, 3, 634, 434);
+  g.textBaseline = "top"; g.fillStyle = "#161513";
+  g.font = "700 44px 'Bodoni Moda', Georgia, serif";
+  wrap(g, post.outlet || post.source || "", 28, 22, 584, 48, 1);
+  g.fillRect(28, 78, 584, 4);
+  g.font = "800 22px 'Libre Franklin', Arial, sans-serif"; g.fillStyle = accent;
+  g.fillText((label || LABEL[kind] || kind).toUpperCase(), 28, 94);
+  g.fillStyle = "#4a463f"; g.textAlign = "right";
+  g.fillText(post.date || "", 612, 94); g.textAlign = "left";
+  g.fillStyle = "#161513"; g.fillRect(28, 126, 584, 2);
+  g.font = "700 40px 'Libre Caslon Text', Georgia, serif";
+  const y = wrap(g, post.title, 28, 142, 584, 46, 4);
+  g.fillStyle = "rgba(22,21,19,.4)";
+  for (let ly = y + 14; ly < 410; ly += 18) g.fillRect(28, ly, ly + 18 >= 410 ? 360 : 584, 7);   // body text
+  const t = texture(c);
+  cache.set(key, t);
+  return t;
+}
+
+/** Flat sheet lying on the table. Pass post to print that post on it. The sheet sits inside a group, so
+ *  lift() can raise and tilt it toward the viewer without fighting the graph's own positioning. */
+export function flatSheet(kind, accent, w, label = null, stock = null, post = null) {
   const h = w * 0.69;
-  const top = new THREE.MeshLambertMaterial({ map: sheetTexture(kind, accent, label, stock) });
+  const map = post ? postTexture(post, kind, accent, label, stock) : sheetTexture(kind, accent, label, stock);
+  const top = new THREE.MeshLambertMaterial({ map });
   const edge = new THREE.MeshLambertMaterial({ color: stock || STOCK[kind] || "#e8e0cf" });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.8, h), [edge, edge, top, edge, edge, edge]);
   m.rotation.y = -0.06;
-  return m;
+  const g = new THREE.Group();
+  g.add(m);
+  g.userData.sheet = m;
+  g.userData.h = h;
+  return g;
 }
 
-/** Card that always faces the viewer (network view). */
-export function cardSprite(kind, accent, w) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sheetTexture(kind, accent) }));
+/** Open a sheet: lift it and tilt it up toward the viewer, like a newspaper picked up off the table.
+ *  open=false lays it back down. Animated over ~450 ms; instant with reduced motion. */
+export function lift(group, open) {
+  const m = group?.userData?.sheet;
+  if (!m) return;
+  const to = open ? { y: group.userData.h * 0.9, rx: 1.05, s: 1.35 } : { y: 0, rx: 0, s: 1 };
+  const from = { y: m.position.y, rx: m.rotation.x, s: m.scale.x };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) { m.position.y = to.y; m.rotation.x = to.rx; m.scale.setScalar(to.s); return; }
+  const t0 = performance.now(), dur = 450;
+  cancelAnimationFrame(m.userData.anim || 0);
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);   // ease-out
+    m.position.y = from.y + (to.y - from.y) * e;
+    m.rotation.x = from.rx + (to.rx - from.rx) * e;
+    m.scale.setScalar(from.s + (to.s - from.s) * e);
+    if (k < 1) m.userData.anim = requestAnimationFrame(step);
+  };
+  m.userData.anim = requestAnimationFrame(step);
+}
+
+/** Card that always faces the viewer (network view); printed with the post when one is given. */
+export function cardSprite(kind, accent, w, post = null) {
+  const map = post ? postTexture(post, kind, accent) : sheetTexture(kind, accent);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map }));
   s.scale.set(w, w * 0.69, 1);
   return s;
 }

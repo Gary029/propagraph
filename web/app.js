@@ -281,7 +281,7 @@ async function doNetwork() {
     const originId = path[0]?.post_id;
 
     const nodes = posts.map((p) => ({ id: p.id, kind: "post", type: p.source_type, title: p.title, source: p.source, published: p.published,
-      followers: p.followers, path: onPath.has(p.id), origin: p.id === originId }));
+      followers: p.followers, text: p.text, path: onPath.has(p.id), origin: p.id === originId }));
     const comms = new Map();
     shares.forEach((s) => comms.set(s.community, s.name));
     comms.forEach((name, id) => nodes.push({ id: "c:" + id, kind: "community", name, reached: reached.get(name) }));
@@ -316,7 +316,7 @@ async function doNetwork() {
           const d = 90, r = 1 + d / Math.hypot(n.x, n.y, n.z);
           graph3d.cameraPosition({ x: n.x * r, y: n.y * r, z: n.z * r }, n, 900);
           $("#net-caption").innerHTML = n.kind === "post"
-            ? `<b>${esc(n.source)}</b>, ${esc(n.type)}, ${esc(longDate(n.published))}: "${esc(n.title)}".${n.origin ? " This is where the claim began." : n.path ? " This post is on the laundering path." : ""}`
+            ? `<b>${esc(n.source)}</b>, ${esc(n.type)}, ${esc(longDate(n.published))}: "${esc(n.title)}".${n.origin ? " This is where the claim began." : n.path ? " This post is on the laundering path." : ""}${n.text ? `<span class="net-body">${esc(n.text)}</span>` : ""}`
             : n.kind === "community" ? `<b>${esc(n.name)}</b>: members shared the narrative. ${n.reached ? "The fact-check reached them too." : "The fact-check never reached them: send the correction here first."}`
             : `<b>${esc(n.handle)}</b> boosted posts in this narrative within ten minutes of publication, and belongs to no community.`;
         });
@@ -328,7 +328,7 @@ async function doNetwork() {
       // communities, "@" badges for ring accounts
       .nodeThreeObject((n) => n.kind === "community" ? shapes.communitySprite(n.reached, 18)
         : n.kind === "ring" ? shapes.accountSprite(4)
-        : shapes.cardSprite(n.origin ? "origin" : n.type, nodeColor(n), Math.max(n.path ? 16 : 0, (9 + Math.max(0.8, Math.log10(Math.max(10, n.followers || 10)) - 2) * 4) * (n.path ? 1.3 : 1))))
+        : shapes.cardSprite(n.origin ? "origin" : n.type, nodeColor(n), Math.max(n.path ? 16 : 0, (9 + Math.max(0.8, Math.log10(Math.max(10, n.followers || 10)) - 2) * 4) * (n.path ? 1.3 : 1)), { id: n.id, outlet: n.source, title: n.title, date: shortDay(n.published) }))
       .nodeLabel(label)
       .linkColor((l) => l.path ? COLORS.origin : l.kind === "cites" ? "#5f5a52" : l.kind === "amp" ? "#e6d3cf" : "#d6cdbb")
       .linkWidth((l) => l.path ? 3 : l.kind === "cites" ? 0.6 : 0)

@@ -3,8 +3,8 @@
 // sheet, its paper and label showing its language; a pile is several articles in one country on one day.
 // A dark line is a link one article makes to another (read from the page); a light line is a near-identical
 // headline (inferred, not proof); the red thread is the longest chain of copied headlines.
-import { esc } from "./safe.js";
-import { flatSheet, table } from "./shapes3d.js";
+import { esc, safeUrl } from "./safe.js";
+import { flatSheet, lift, table } from "./shapes3d.js";
 
 const DAY_X = 30, ROW_Z = 46, STACK_Y = 1.6, MAX_ROWS = 7;
 // one paper per language, in order of how much of the coverage it carries
@@ -70,7 +70,7 @@ export function spread3d(root, data, colors) {
     .cooldownTicks(1).warmupTicks(1)
     .nodeVisibility((n) => !n.guide)
     .nodeThreeObject((n) => n.guide ? null : flatSheet("article", n.first ? colors.origin : colors.ink, n.first ? 16 : 11,
-      n.language.toUpperCase().slice(0, 12), paper(n.language)))
+      n.language.toUpperCase().slice(0, 12), paper(n.language), { id: n.id, outlet: n.outlet, title: n.title, date: fmtShort(n.published) }))
     .nodeLabel((n) => n.guide ? "" : `<b>${esc(n.outlet)}</b><br>${esc(n.country)} &middot; ${esc(n.language)}`)
     .linkColor((l) => l.kind === "guide" ? "#cbbfa6" : l.red ? colors.origin : l.kind === "CITES" ? "#2b2925" : "#a59d8e")
     .linkWidth((l) => l.red ? 2.4 : l.kind === "CITES" ? 0.8 : l.kind === "guide" ? 0.4 : 0.3).linkOpacity(0.75)
@@ -119,9 +119,11 @@ export function spread3d(root, data, colors) {
     const why = i === 0 ? "The earliest article GDELT saw on this claim."
       : i > 0 ? `${after ? `${after} more article${after === 1 ? "" : "s"} in ${esc(n.country)} followed.` : "The only article from this country."}${n.matched_by === "ai" ? " Matched on meaning by the multilingual model: it shares no key words with the claim." : ""}`
       : chainIdx.has(n.id) ? "Part of the longest chain of near-identical headlines: likely copied, not proven." : "";
-    return `<p class="c3-step">${lead}</p><h4>${esc(n.outlet)}</h4><p class="c3-meta">${esc(n.country)} &middot; ${esc(n.language)} &middot; ${esc(fmtDay(n.published))}</p><p>"${esc(n.title)}"</p>${why ? `<p class="c3-why">${why}</p>` : ""}`;
+    return `<p class="c3-step">${lead}</p><h4>${esc(n.outlet)}</h4><p class="c3-meta">${esc(n.country)} &middot; ${esc(n.language)} &middot; ${esc(fmtDay(n.published))}</p><p class="c3-title">${esc(n.title)}</p>${why ? `<p class="c3-why">${why}</p>` : ""}${n.url ? `<p class="c3-open"><a href="${esc(safeUrl(n.url))}" target="_blank" rel="noopener noreferrer">Read the article at ${esc(n.outlet)} &rarr;</a></p>` : ""}`;
   };
+  let opened = null;
   const focus = (n, i) => {
+    if (opened !== n) { lift(opened?.__threeObj, false); lift(n.__threeObj, true); opened = n; }
     G.cameraPosition({ x: n.fx + 10, y: n.fy + 70, z: n.fz + 98 }, { x: n.fx, y: n.fy, z: n.fz }, reduceMotion() ? 0 : 1100);
     card.innerHTML = describe(n, i); card.hidden = false;
   };
@@ -139,7 +141,7 @@ export function spread3d(root, data, colors) {
   on("play", play);
   on("prev", () => { stop(); go(step - 1); });
   on("next", () => { stop(); go(step + 1); });
-  on("reset", () => { stop(); step = -1; card.hidden = true; home(); });
+  on("reset", () => { stop(); step = -1; card.hidden = true; lift(opened?.__threeObj, false); opened = null; home(); });
   G.onNodeClick((n) => { if (n.guide) return; stop(); const i = steps.indexOf(n); if (i >= 0) step = i; focus(n, i); });
   canvas.addEventListener("pointerdown", () => timer && stop());
   const onResize = () => G.width(canvas.clientWidth).height(canvas.clientHeight);

@@ -422,3 +422,9 @@ details.more[open] > summary::before { content: "\2212 "; }
 .next-q { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 40px 0 8px; padding-top: 14px; border-top: 4px double var(--rule); }
 .next-q > span { font: 800 11px/1 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); }
 .story-box { border-color: var(--origin); }
+
+/* an opened sheet: the post as printed */
+.c3-card .c3-title { font: 700 17px/1.3 var(--body); color: var(--ink); }
+.c3-card .c3-body { font: 14px/1.5 var(--body); border-left: 0; }
+.c3-card .c3-open a { font: 800 12px/1.3 var(--label); letter-spacing: .6px; text-transform: uppercase; color: var(--ink); }
+.net-body { display: block; margin-top: 6px; font-style: normal; color: var(--ink-soft); }
