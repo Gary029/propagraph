@@ -534,3 +534,14 @@ details.more[open] > summary::before { content: "\2212 "; }
   .t-subtle-number .t-subtle-old { display: none; }
 }
 #article-url { flex: 1 1 360px; min-width: 0; font: 15px/1.4 var(--body); color: var(--ink); background: #fbf8f1; border: 1px solid var(--rule); border-radius: 0; padding: 9px 10px; }
+
+/* Page turn (Next question): the old page peels from its top-right corner */
+.page-turn { position: fixed; top: 0; z-index: 50; overflow: hidden; pointer-events: none; }
+.page-turn-page { position: absolute; inset: 0; background: var(--paper); box-shadow: 0 0 0 1px rgba(22,21,19,.08); }
+.page-turn-shade { position: absolute; inset: 0; filter: drop-shadow(-8px 10px 12px rgba(22,21,19,.32)); }
+.page-turn-flap {
+  position: absolute; inset: 0;
+  /* the back of the newsprint: slightly darker than the front, shaded toward the fold */
+  background: linear-gradient(225deg, #efe8d8 0%, #e2d8c3 50%, #cfc3aa 100%);
+}
+@media (prefers-reduced-motion: reduce) { .page-turn { display: none; } }

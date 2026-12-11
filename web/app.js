@@ -4,7 +4,7 @@ import init, { RelateDb } from "./vendor/relate/relate.js";
 import { embed, tokens, STOP_WORDS } from "./embed.js";
 import { esc, safeUrl } from "./safe.js";
 import { gdeltQuery } from "./query.js";
-import { swapHTML, subtleNumber } from "./motion.js";
+import { pageTurn, swapHTML, subtleNumber } from "./motion.js";
 
 const $ = (s) => document.querySelector(s);
 let db, Q, QL;
@@ -160,10 +160,13 @@ function addNextLinks() {
       : `<span>End of the investigation</span><button class="btn btn-ghost t-learn" data-go="cypher">Ask your own question: ${TAB_NAME.cypher}<span class="t-learn-chevron"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="t-learn-arm t-learn-arm-top" d="M6 4L10 8"/><path class="t-learn-arm t-learn-arm-bot" d="M10 8L6 12"/></svg></span></button><button class="btn btn-ghost" data-go="trace">Back to the Front Page</button>`;
     panel.appendChild(el);
   });
-  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
+  // Next question turns the page like a newspaper: the old page peels from its top-right corner
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => pageTurn(() => {
     $(`[role="tab"][data-tab="${b.dataset.go}"]`).click();
-    scrollTo({ top: $(".sections").offsetTop - 8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  }));
+    // land on the new section's headline, just below the sticky section bar
+    const panel = $("#tab-" + b.dataset.go), bar = $(".sections").getBoundingClientRect().height;
+    scrollTo({ top: Math.max(0, panel.getBoundingClientRect().top + scrollY - bar - 46), behavior: "instant" });
+  })));
 }
 
 function followStory() {
