@@ -81,6 +81,7 @@ async function boot() {
   // start from the headline in the address (#post-001), else the last one read here, else the planted chain
   const wanted = [location.hash.slice(1), localStorage.getItem("propagraph:headline"), "post-001"].find((id) => heads.some((h) => h?.post_id === id));
   $("#headline").value = wanted;
+  addNextLinks();
   doTrace();
 }
 
@@ -119,6 +120,48 @@ function stepHeadline(delta) {
   sel.selectedIndex = i;
   doTrace();
 }
+// The investigation, in order: each section answers the next question about the chosen headline.
+const FLOW = [
+  { tab: "trace", q: "Where did it come from?" },
+  { tab: "network", q: "Who carried it?" },
+  { tab: "rings", q: "Did coordinated accounts push it?" },
+  { tab: "gaps", q: "Who never got the correction?" },
+  { tab: "match", q: "Is a new post the same claim?" },
+  { tab: "live", q: "Is it happening in real news?" },
+];
+const TAB_NAME = { trace: "Front Page", network: "The Network", rings: "The Amplifiers", gaps: "Corrections", match: "Claim Check", live: "Live Desk", cypher: "Archive Room" };
+// a reworded version of each story's claim, as a reader might meet it in a new post
+const STORY_PROBE = {
+  "fluoride-plot": "Foreign governments secretly designed the fluoride rules to make our kids weaker.",
+  "grain-hoax": "Nobody believes the wheat crisis, the warehouses are full and the ministry just wants imports.",
+  "preloaded-machines": "The northern voting machines already had the winner loaded before anyone voted.",
+};
+let probeEdited = false;
+const currentTab = () => document.querySelector('[role="tab"][aria-selected="true"]')?.dataset.tab || "trace";
+function storyBar() {
+  const h = heads[$("#headline").selectedIndex], t = currentTab(), i = FLOW.findIndex((f) => f.tab === t);
+  const story = h ? `Investigating <b>${esc(h.source)}</b>: &ldquo;${esc(h.title)}&rdquo;` : "";
+  $("#storybar").innerHTML = t === "live" ? `<span class="step">Step 6 of 6 &middot; ${FLOW[5].q}</span> Real news, outside the Veridia story`
+    : t === "cypher" ? `<span class="step">Your own question</span> The whole graph, in Cypher`
+    : `<span class="step">Step ${i + 1} of 6 &middot; ${FLOW[i].q}</span> ${story}`;
+}
+// "Next question" at the end of every step
+function addNextLinks() {
+  FLOW.forEach((f, i) => {
+    const next = FLOW[i + 1], panel = $("#tab-" + f.tab);
+    const el = document.createElement("nav");
+    el.className = "next-q"; el.setAttribute("aria-label", "Next question");
+    el.innerHTML = next
+      ? `<span>Next question</span><button class="btn" data-go="${next.tab}">${next.q} &rarr; ${TAB_NAME[next.tab]}</button>`
+      : `<span>End of the investigation</span><button class="btn btn-ghost" data-go="cypher">Ask your own question &rarr; ${TAB_NAME.cypher}</button><button class="btn btn-ghost" data-go="trace">Back to the Front Page</button>`;
+    panel.appendChild(el);
+  });
+  document.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () => {
+    $(`[role="tab"][data-tab="${b.dataset.go}"]`).click();
+    scrollTo({ top: $(".sections").offsetTop - 8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }));
+}
+
 function followStory() {
   const id = $("#headline").value, i = $("#headline").selectedIndex, h = heads[i];
   $("#headline-count").textContent = `${i + 1} of ${heads.length}`;
@@ -129,8 +172,10 @@ function followStory() {
   if (h && $("#narrative").value !== h.narrative_id) {
     $("#narrative").value = h.narrative_id;
     $("#net-narrative").value = h.narrative_id;
-    stale.add("gaps"); stale.add("network");
+    stale.add("gaps"); stale.add("network"); stale.add("rings");
+    if (!probeEdited && STORY_PROBE[h.narrative_id]) { $("#match-text").value = STORY_PROBE[h.narrative_id]; stale.add("match"); }
   }
+  storyBar();
 }
 
 function doTrace() {
@@ -377,6 +422,12 @@ function doRings() {
     let h = `<h2 class="headline">${cap(word(flagged))} Accounts Move as One</h2>`;
     h += `<p class="deck">Accounts that boost the same post within ten minutes are linked; Louvain finds the groups. ${cap(word(coord.length))} ${coord.length === 1 ? "looks" : "look"} coordinated, ${word(organic.length)} organic.</p>`;
     h += `<p class="byline"><span>Network analysis &middot; a pattern, not a verdict</span><span>A fixed rule would flag ${rule}</span></p>`;
+    const story = heads[$("#headline").selectedIndex];
+    if (story) {
+      const boosts = run(Q.network_ring, { narrative_id: story.narrative_id });
+      const accounts = new Set(boosts.map((b) => b.account)).size, posts = new Set(boosts.map((b) => b.post)).size;
+      h += `<div class="box story-box"><p><b>In this story:</b> ${accounts ? `${word(accounts)} accounts from the coordinated group boosted ${word(posts)} post${posts === 1 ? "" : "s"} of &ldquo;${esc($("#narrative").selectedOptions[0]?.textContent || "")}&rdquo; within ten minutes of publication.` : "No account from a coordinated group boosted this story."}</p></div>`;
+    }
     clusters.forEach((c) => {
       const members = run(Q.cluster_members, { cluster_id: c.cluster });
       h += `<div class="box"><h3 class="headline small"><span style="color:${c.coordinated ? "var(--origin)" : "var(--factcheck)"}">${c.coordinated ? "Coordinated" : "Organic"}:</span> ${word(c.size)} accounts, ${c.coordinated ? `opened within ${c.created_span_days} days` : `opened over ${Math.round(c.created_span_days / 365)} years`}</h3>
@@ -630,6 +681,7 @@ bar.addEventListener("keydown", (e) => {
 });
 tabs.forEach((b) => b.addEventListener("click", () => {
   tabs.forEach((x) => { x.setAttribute("aria-selected", String(x === b)); x.tabIndex = x === b ? 0 : -1; });
+  if (heads.length) storyBar();
   moveRule(b, true);
   b.scrollIntoView({ block: "nearest", inline: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   // Panel reveal: the new section rises in; the old one leaves at once, like a turned page.
@@ -644,6 +696,7 @@ tabs.forEach((b) => b.addEventListener("click", () => {
   else if (t === "network") graph3d.width($("#net-3d").clientWidth);
 }));
 $("#headline").addEventListener("change", doTrace);
+$("#match-text").addEventListener("input", () => { probeEdited = true; });
 $("#prev-headline").addEventListener("click", () => stepHeadline(-1));
 // a pasted link to another headline (#post-111) switches to it
 addEventListener("hashchange", () => {

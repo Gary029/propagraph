@@ -414,3 +414,11 @@ details.more[open] > summary::before { content: "\2212 "; }
 .picker .btn[disabled] { opacity: .35; cursor: default; }
 .picker-count { font: 800 11px/1 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); white-space: nowrap; }
 @media (max-width: 640px) { .picker select { flex-basis: 100%; order: -1; } .picker label { order: -2; } }
+
+/* the investigation thread: which story, which step, and the next question */
+.storybar { margin: 0; padding: 8px 2px; border-bottom: 1px solid var(--faint); font: 15px/1.45 var(--body); color: var(--ink-soft); }
+.storybar .step { font: 800 11px/1 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--origin); margin-right: 8px; }
+.storybar b { color: var(--ink); }
+.next-q { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 40px 0 8px; padding-top: 14px; border-top: 4px double var(--rule); }
+.next-q > span { font: 800 11px/1 var(--label); letter-spacing: 1.2px; text-transform: uppercase; color: var(--grey); }
+.story-box { border-color: var(--origin); }
